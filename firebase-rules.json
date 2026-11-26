@@ -1,0 +1,37 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$room.matches(/^w[0-9a-f]{2,200}$/) && newData.hasChildren(['word', 'updatedAt', 'players'])",
+        "word": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+        "updatedAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "players": {
+          "a": { ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || data.val() === newData.val() || root.child('rooms').child($room).child('updatedAt').val() < now - 86400000)" },
+          "b": { ".validate": "newData.isString() && newData.val().length <= 40 && (!data.exists() || data.val() === newData.val() || root.child('rooms').child($room).child('updatedAt').val() < now - 86400000)" },
+          "$other": { ".validate": false }
+        },
+        "game": {
+          ".validate": "newData.hasChildren(['n', 'sente'])",
+          "n": { ".validate": "newData.isNumber()" },
+          "sente": { ".validate": "newData.val() === 'a' || newData.val() === 'b'" },
+          "moves": {
+            "$i": { ".validate": "$i.matches(/^[0-9]{1,4}$/) && !data.exists() && newData.hasChild('kind')" }
+          },
+          "result": {
+            "by": { ".validate": "newData.val() === 'a' || newData.val() === 'b'" },
+            "$other": { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        },
+        "rematch": {
+          "a": { ".validate": "newData.isNumber()" },
+          "b": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

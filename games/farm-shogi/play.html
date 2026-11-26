@@ -76,27 +76,46 @@ details ul{padding-left:1.2em;margin:8px 0 0;font-size:14px}
 .grid3 button.new:hover{background:#ccebd5}
 .grid3 .mid{display:flex;align-items:center;justify-content:center}
 .grid3 .mid .pc{width:48px;height:54px;font-size:24px}
+/* オンライン対戦:後手の人は盤を180度回して見る(自分の駒台が手前に来る) */
+#boardArea{display:flex;flex-direction:column}
+#boardArea.flipped #hand1{transform:none;order:3}
+#boardArea.flipped #hand0{transform:rotate(180deg);order:-1}
+.online{font-size:13px;color:var(--sub);background:#eef1f8;border-radius:10px;padding:6px 10px;margin-bottom:10px}
+.online b{color:var(--ink)}
+button.b.sub{margin-top:12px;min-height:36px;font-size:13px;background:none}
+button.b.wide{width:100%}
+.box.mode{width:min(400px,100%);text-align:left}
+.box.mode h2{text-align:center}
+.box.mode h3{font-size:16px;margin:0 0 4px;color:var(--navy)}
+.box.mode hr{border:0;border-top:1px solid var(--rule);margin:16px 0}
+.join{display:flex;gap:8px;margin-top:10px}
+.join input{flex:1;min-height:44px;border:1px solid #c3c9d6;border-radius:99px;padding:0 16px;font:inherit;font-size:16px}
+.join input:focus{outline:3px solid var(--yellow);outline-offset:1px}
+.msg{font-size:14px;color:#c2361f;margin:8px 0 0;min-height:1.4em}
 @media (prefers-reduced-motion:no-preference){.cell .pc{transition:transform .12s}.cell:hover .pc:not(.g){transform:translateY(-2px)}}
 </style>
 </head>
 <body>
 <header><a href="index.html">← ファーム将棋のページへ戻る</a><h1>ファーム将棋</h1><p>ポイントを貯めて、駒に新しい動きを足していく二人対戦将棋</p></header>
 <main>
-  <section>
+  <section id="boardArea">
     <div class="stand top" id="hand1"></div>
     <div class="boardwrap"><div class="board" id="board" aria-label="将棋盤"></div></div>
     <div class="stand" id="hand0"></div>
   </section>
   <aside class="side">
     <div class="card">
+      <div class="online" id="onlineInfo" hidden>オンライン対戦　合言葉「<b id="onlineWord"></b>」<br><span id="onlineSide"></span></div>
       <div class="status" id="status"></div>
       <div class="pts"><div id="pt0">先手 ▲<strong>0</strong>pt</div><div id="pt1">後手 △<strong>0</strong>pt</div></div>
       <div class="btns">
         <button class="b main" id="upBtn">駒を強化する</button>
         <button class="b" id="undoBtn">待った</button>
         <button class="b" id="resetBtn">最初から</button>
+        <button class="b" id="resignBtn" hidden>投了する</button>
       </div>
       <p class="hint" id="hint"></p>
+      <button class="b sub" id="modeBtn">遊び方を変える</button>
     </div>
     <div class="card">
       <details open><summary>ルール</summary><ul id="rules"></ul></details>
@@ -115,6 +134,20 @@ details ul{padding-left:1.2em;margin:8px 0 0;font-size:14px}
 <div class="modal" id="endModal"><div class="box"><h2 id="endText"></h2>
   <div class="btns" style="justify-content:center"><button class="b main" id="endReset">もう一度</button><button class="b" id="endClose">盤面を見る</button></div></div></div>
 
+<div class="modal open" id="modeModal"><div class="box mode">
+  <h2>遊び方を選ぶ</h2>
+  <button class="b main wide" id="modeLocal">この端末で二人で遊ぶ</button>
+  <p class="hint">1台のパソコンやスマホを、交代で使って対戦します。</p>
+  <hr>
+  <h3>オンラインで対戦</h3>
+  <div id="onlineArea">
+    <p class="hint">相手と同じ合言葉を入れると、別々の端末で対戦できます。ほかの人とかぶらないよう、4文字以上がおすすめです。</p>
+    <form id="joinForm" class="join"><input id="word" maxlength="20" placeholder="合言葉(例:いちご大福)" autocomplete="off" aria-label="合言葉"><button class="b main" id="joinBtn">入る</button></form>
+    <p class="msg" id="joinMsg" role="status"></p>
+  </div>
+  <p class="hint" id="onlineOff" hidden>オンライン対戦は準備中です。</p>
+</div></div>
+
 <script>
 {
 /* =========================================================
@@ -126,6 +159,11 @@ const CONFIG = {
   MAX_UPGRADES_PER_PIECE: 2,    // 1つの駒に足せる方向の上限
   CAPTURE_POINTS: {FU:1,KY:2,KE:2,GI:3,KI:3,KA:5,HI:5,OU:0}, // 駒を取ったときのポイント
   CAPTURE_BONUS_PER_UPGRADE: 1, // 強化済みの駒を取ると、強化1つにつき追加
+
+  // ---- オンライン対戦 ----
+  ONLINE_DB_URL: '',            // Firebase Realtime Database の URL(空のときはオンライン対戦を出さない)
+  ONLINE_ROOM_EXPIRE_HOURS: 24, // この時間動きがない部屋は空き部屋とみなし、同じ合言葉で使い直せる
+  ONLINE_WORD_MAX: 20,          // 合言葉の最大文字数
 };
 
 /* =========================================================
@@ -289,77 +327,153 @@ function canUpgradeNow(state){
   return state.points[state.turn]>=CONFIG.UPGRADE_COST && !inCheck(state.board,state.turn);
 }
 
+// 1手進めた「次の状態」を返す(ポイント加算・手番交代・詰みの判定まで)
+function advance(state,m,text){
+  const next=apply(state,m);
+  next.log.push(text);
+  next.points[next.turn]+=CONFIG.POINTS_PER_TURN;
+  next.turn=1-next.turn;
+  if(!hasAnyLegal(next)) next.winner=1-next.turn;  // 相手に指せる手がない=詰み
+  return next;
+}
+
+// その手が今の局面で指せる手か(オンラインで相手から届いた手を確かめるのに使う)
+function isLegalMove(s,m){
+  if(!m||typeof m!=='object'||s.winner!==null) return false;
+  const okXY=(x,y)=>Number.isInteger(x)&&Number.isInteger(y)&&inB(x,y);
+  const has=(list,x,y)=>list.some(([a,b])=>a===x&&b===y);
+  if(m.kind==='move'){
+    if(!okXY(m.fx,m.fy)||!okXY(m.tx,m.ty)) return false;
+    const p=s.board[m.fy][m.fx];
+    if(!p||p.owner!==s.turn||!has(legalTargets(s,m.fx,m.fy),m.tx,m.ty)) return false;
+    if(m.promote===true) return canPromote(p,m.fy,m.ty);
+    return m.promote===false&&!(canPromote(p,m.fy,m.ty)&&mustPromote(p,m.ty));
+  }
+  if(m.kind==='drop'){
+    return HAND_ORDER.includes(m.type)&&!!s.hands[s.turn][m.type]&&okXY(m.tx,m.ty)&&has(legalDrops(s,m.type),m.tx,m.ty);
+  }
+  if(m.kind==='upgrade'){
+    return okXY(m.x,m.y)&&Array.isArray(m.dir)&&canUpgradeNow(s)
+      &&upgradeOptions(s,m.x,m.y).some(d=>d[0]===m.dir[0]&&d[1]===m.dir[1]);
+  }
+  return false;
+}
+
 /* =========================================================
    ④ 画面と操作
    ========================================================= */
 let state=initialState(), history=[], sel=null, upMode=false, pending=null;
+let online=null; // オンライン対戦中だけ中身が入る(下の「オンライン対戦」を参照)
 const $=id=>document.getElementById(id);
 const sq=(x,y)=>`${9-x}${RANK[y]}`;
 const pname=p=>p.promoted?PNAME[p.type]:(p.type==='OU'&&p.owner===1?'玉':NAME[p.type]);
 
-function pieceHTML(p){
+// 棋譜に書く文字。オンラインでも両方の画面で同じになるよう、手のデータから作る
+function moveText(s,m){
+  const me=MARK[s.turn];
+  if(m.kind==='move'){
+    const p=s.board[m.fy][m.fx], base=`${me}${sq(m.tx,m.ty)}${pname(p)}`;
+    return canPromote(p,m.fy,m.ty)?base+(m.promote?'成':'不成'):base;
+  }
+  if(m.kind==='drop') return `${me}${sq(m.tx,m.ty)}${NAME[m.type]}打`;
+  const p=s.board[m.y][m.x];
+  return `${me}${sq(m.x,m.y)}${pname(p)} 強化(${DIRNAME[m.dir.join(',')]})`;
+}
+
+// flip=true は盤を180度回して見ているとき(オンラインの後手)
+function pieceHTML(p,flip=false){
   const dots=p.extra.map(([dx,dy])=>`<i style="left:${42+dx*40}%;top:${44+dy*40}%"></i>`).join('');
-  return `<div class="pc${p.owner===1?' g':''}${p.promoted?' pr':''}">${pname(p)}${dots}</div>`;
+  return `<div class="pc${(p.owner===1)!==flip?' g':''}${p.promoted?' pr':''}">${pname(p)}${dots}</div>`;
+}
+
+// この画面の人が今、駒を動かしてよいか
+function canAct(){
+  if(state.winner!==null) return false;
+  if(!online) return true;
+  return !!online.game&&!online.busy&&state.turn===online.myColor;
 }
 
 function render(){
-  const b=state.board;
+  const b=state.board, flip=!!online&&!!online.game&&online.myColor===1;
   let targets=[];
   if(sel&&sel.kind==='board') targets=legalTargets(state,sel.x,sel.y);
   if(sel&&sel.kind==='hand') targets=legalDrops(state,sel.type);
   const isT=(x,y)=>targets.some(([a,c])=>a===x&&c===y);
+  const order=flip?[8,7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7,8];
   let h='';
-  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+  for(const y of order)for(const x of order){
     const p=b[y][x], cls=['cell'];
     if(state.last&&state.last[0]===x&&state.last[1]===y) cls.push('last');
     if(sel&&sel.kind==='board'&&sel.x===x&&sel.y===y) cls.push('sel');
     if(isT(x,y)) cls.push('tgt', p?'cap':'');
     if(upMode&&p&&upgradeOptions(state,x,y).length) cls.push('upg');
-    h+=`<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}" role="button" aria-label="${sq(x,y)}${p?PLAYER[p.owner]+pname(p):''}">${p?pieceHTML(p):''}</div>`;
+    h+=`<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}" role="button" aria-label="${sq(x,y)}${p?PLAYER[p.owner]+pname(p):''}">${p?pieceHTML(p,flip):''}</div>`;
   }
   $('board').innerHTML=h;
+  $('boardArea').classList.toggle('flipped',flip);
   for(const o of [0,1]){
     const hand=state.hands[o];
     $('hand'+o).innerHTML=`<span class="who">${MARK[o]}${PLAYER[o]}の持ち駒</span>`+
       HAND_ORDER.filter(t=>hand[t]).map(t=>`<button class="hp${sel&&sel.kind==='hand'&&sel.type===t&&state.turn===o?' on':''}" data-o="${o}" data-t="${t}" aria-label="持ち駒${NAME[t]}"><div class="pc">${NAME[t]}</div>${hand[t]>1?`<b>${hand[t]}</b>`:''}</button>`).join('');
-    $('pt'+o).className=state.turn===o&&!state.winner?'now':'';
+    $('pt'+o).className=state.turn===o&&state.winner===null&&(!online||online.game)?'now':'';
     $('pt'+o).querySelector('strong').textContent=state.points[o];
   }
-  const chk=!state.winner&&inCheck(b,state.turn);
-  $('status').textContent=state.winner!==null?`${PLAYER[state.winner]}の勝ち`:`${MARK[state.turn]}${PLAYER[state.turn]}の番${chk?' ― 王手！':''}`;
+  const waiting=!!online&&!online.game;
+  const chk=!waiting&&state.winner===null&&inCheck(b,state.turn);
+  const you=online&&!waiting?(state.turn===online.myColor?'(あなた)':'(相手)'):'';
+  $('status').textContent=waiting?'相手を待っています…'
+    :state.winner!==null?`${PLAYER[state.winner]}の勝ち${state.resigned?'(投了)':''}`
+    :`${MARK[state.turn]}${PLAYER[state.turn]}の番${you}${chk?' ― 王手！':''}`;
   $('status').className='status'+(chk?' check':'');
-  const upOk=!state.winner&&canUpgradeNow(state);
+  const upOk=canAct()&&canUpgradeNow(state);
   $('upBtn').disabled=!upOk&&!upMode;
   $('upBtn').classList.toggle('on',upMode);
   $('upBtn').textContent=upMode?'強化をやめる':`駒を強化する(${CONFIG.UPGRADE_COST}pt)`;
+  $('undoBtn').hidden=!!online; $('resetBtn').hidden=!!online;
   $('undoBtn').disabled=!history.length;
-  $('hint').textContent=upMode?'緑色の駒をクリックして、足したい方向を選んでください。強化すると1手使います。'
+  $('resignBtn').hidden=!online||waiting||state.winner!==null;
+  $('modeBtn').textContent=online?'退出する':'遊び方を変える';
+  $('onlineInfo').hidden=!online;
+  if(online){
+    $('onlineWord').textContent=online.word;
+    $('onlineSide').textContent=waiting?'相手が同じ合言葉で入るのを待っています。':`あなたは ${MARK[online.myColor]}${PLAYER[online.myColor]} です。`;
+  }
+  $('hint').textContent=online&&online.net?online.net
+    :waiting?'相手に合言葉を伝えてください。相手が入ると、先手と後手を抽選して対戦が始まります。'
+    :online&&state.winner===null&&state.turn!==online.myColor?'相手が考えています…'
+    :upMode?'緑色の駒をクリックして、足したい方向を選んでください。強化すると1手使います。'
     :chk?'王手されています。王を守る手しか指せません(強化もできません)。'
     :'駒をクリックすると動ける場所が表示されます。持ち駒は駒台から選んで打てます。';
   $('log').innerHTML=state.log.map(l=>`<li>${l}</li>`).join('');
   $('log').scrollTop=1e5;
 }
 
-function commit(m,text){
+// 自分の手を指す。オンラインのときは相手にも送る
+function play(m){
+  if(online) return sendMove(m);
   history.push(state);
-  const next=apply(state,m);
-  next.log.push(text);
-  next.points[next.turn]+=CONFIG.POINTS_PER_TURN;
-  next.turn=1-next.turn;
-  if(!hasAnyLegal(next)) next.winner=1-next.turn;  // 相手に指せる手がない=詰み
-  state=next; sel=null; upMode=false;
+  state=advance(state,m,moveText(state,m));
+  sel=null; upMode=false;
   render();
-  if(state.winner!==null){ $('endText').textContent=`${PLAYER[state.winner]}の勝ち！`; $('endModal').classList.add('open'); }
+  if(state.winner!==null) showEnd();
+}
+
+function showEnd(){
+  let text=`${PLAYER[state.winner]}の勝ち！`;
+  if(online) text=(state.winner===online.myColor?'あなたの勝ち！':'あなたの負け…')+(state.resigned?'(投了)':'');
+  $('endText').textContent=text;
+  $('endReset').textContent=online?'もう一局':'もう一度';
+  $('endReset').disabled=false;
+  $('endModal').classList.add('open');
 }
 
 function doMove(x,y,tx,ty){
-  const p=state.board[y][x], base=`${MARK[p.owner]}${sq(tx,ty)}${pname(p)}`;
-  const m={kind:'move',fx:x,fy:y,tx,ty,promote:false};
+  const p=state.board[y][x], m={kind:'move',fx:x,fy:y,tx,ty,promote:false};
   if(canPromote(p,y,ty)){
-    if(mustPromote(p,ty)){ m.promote=true; return commit(m,base+'成'); }
-    pending={m,base}; $('promoModal').classList.add('open'); return;
+    if(mustPromote(p,ty)){ m.promote=true; return play(m); }
+    pending=m; $('promoModal').classList.add('open'); return;
   }
-  commit(m,base);
+  play(m);
 }
 
 function openUpgrade(x,y){
@@ -374,41 +488,245 @@ function openUpgrade(x,y){
   $('upGrid').innerHTML=h;
   $('upGrid').onclick=e=>{
     const t=e.target.closest('button.new'); if(!t) return;
-    const dir=[+t.dataset.dx,+t.dataset.dy];
     $('upModal').classList.remove('open');
-    commit({kind:'upgrade',x,y,dir},`${MARK[p.owner]}${sq(x,y)}${pname(p)} 強化(${DIRNAME[dir.join(',')]})`);
+    play({kind:'upgrade',x,y,dir:[+t.dataset.dx,+t.dataset.dy]});
   };
   $('upModal').classList.add('open');
 }
 
 $('board').addEventListener('click',e=>{
-  const c=e.target.closest('.cell'); if(!c||state.winner!==null) return;
+  const c=e.target.closest('.cell'); if(!c||!canAct()) return;
   const x=+c.dataset.x, y=+c.dataset.y, p=state.board[y][x];
   if(upMode){ if(p&&upgradeOptions(state,x,y).length) openUpgrade(x,y); return; }
   if(sel){
     const tg=sel.kind==='board'?legalTargets(state,sel.x,sel.y):legalDrops(state,sel.type);
     if(tg.some(([a,b])=>a===x&&b===y)){
       if(sel.kind==='board') return doMove(sel.x,sel.y,x,y);
-      return commit({kind:'drop',type:sel.type,tx:x,ty:y},`${MARK[state.turn]}${sq(x,y)}${NAME[sel.type]}打`);
+      return play({kind:'drop',type:sel.type,tx:x,ty:y});
     }
   }
   sel=(p&&p.owner===state.turn)?{kind:'board',x,y}:null;
   render();
 });
 ['hand0','hand1'].forEach(id=>$(id).addEventListener('click',e=>{
-  const t=e.target.closest('.hp'); if(!t||state.winner!==null||upMode) return;
+  const t=e.target.closest('.hp'); if(!t||!canAct()||upMode) return;
   if(+t.dataset.o!==state.turn) return;
   sel=(sel&&sel.kind==='hand'&&sel.type===t.dataset.t)?null:{kind:'hand',type:t.dataset.t};
   render();
 }));
-$('promoYes').onclick=()=>{ $('promoModal').classList.remove('open'); pending.m.promote=true; commit(pending.m,pending.base+'成'); };
-$('promoNo').onclick=()=>{ $('promoModal').classList.remove('open'); commit(pending.m,pending.base+'不成'); };
-$('upBtn').onclick=()=>{ upMode=!upMode; sel=null; render(); };
+$('promoYes').onclick=()=>{ $('promoModal').classList.remove('open'); pending.promote=true; play(pending); };
+$('promoNo').onclick=()=>{ $('promoModal').classList.remove('open'); play(pending); };
+$('upBtn').onclick=()=>{ if(!canAct()&&!upMode) return; upMode=!upMode; sel=null; render(); };
 $('upCancel').onclick=()=>$('upModal').classList.remove('open');
-$('undoBtn').onclick=()=>{ if(!history.length) return; state=history.pop(); sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
+$('undoBtn').onclick=()=>{ if(online||!history.length) return; state=history.pop(); sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
 const reset=()=>{ state=initialState(); history=[]; sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
-$('resetBtn').onclick=reset; $('endReset').onclick=reset;
+$('resetBtn').onclick=reset;
+$('endReset').onclick=()=>online?requestRematch():reset();
 $('endClose').onclick=()=>$('endModal').classList.remove('open');
+
+/* ---------------------------------------------------------
+   遊び方を選ぶ画面
+   --------------------------------------------------------- */
+function openMode(message=''){
+  $('joinMsg').textContent=message;
+  $('word').value=loadWord();
+  $('modeModal').classList.add('open');
+}
+$('modeLocal').onclick=()=>$('modeModal').classList.remove('open');
+$('modeBtn').onclick=()=>{
+  if(online){
+    if(online.game&&state.winner===null&&!confirm('退出しますか？\n同じ端末で同じ合言葉を入れれば、続きから指せます。')) return;
+    leaveOnline();
+  }
+  openMode();
+};
+$('joinForm').onsubmit=async e=>{
+  e.preventDefault();
+  const word=normWord($('word').value);
+  if(!word) return void($('joinMsg').textContent='合言葉を入れてください。');
+  if(word.length>CONFIG.ONLINE_WORD_MAX) return void($('joinMsg').textContent=`合言葉は${CONFIG.ONLINE_WORD_MAX}文字までです。`);
+  $('joinMsg').textContent='つないでいます…';
+  $('joinBtn').disabled=true;
+  try{
+    const r=await findSeat(word);
+    if(r.error) return void($('joinMsg').textContent=r.error);
+    saveWord(word);
+    $('modeModal').classList.remove('open');
+    startOnline(word,r.key,r.seat);
+  }catch(err){
+    $('joinMsg').textContent='つなげませんでした。通信の状態を確かめて、もう一度試してください。';
+  }finally{
+    $('joinBtn').disabled=false;
+  }
+};
+
+/* ---------------------------------------------------------
+   オンライン対戦
+   Firebase Realtime Database に「部屋」を作り、指した手の一覧を保存する。
+   2人の画面はその一覧を最初から再生して、同じ盤面を作る(盤面そのものは送らない)。
+   ライブラリは使わず、fetch(読み書き)と EventSource(変化の受け取り)だけで通信する。
+
+   部屋のデータ: rooms/<合言葉から作ったキー>
+     word: 合言葉 / updatedAt: 最後に動いた時刻
+     players: { a: 部屋を作った人のID, b: あとから入った人のID }
+     game: { n: 何局目か, sente: 'a'か'b'(先手の人), moves: {0:手,1:手,...}, result: {by:投了した人} }
+     rematch: { a: もう一局を押した局の番号, b: 同じ }
+   --------------------------------------------------------- */
+const DB=CONFIG.ONLINE_DB_URL.replace(/\/+$/,'');
+const NOW={'.sv':'timestamp'}; // 「サーバーの今の時刻を入れて」という印
+const store={
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+};
+const hex=bytes=>[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+// このブラウザの見えないID。入り直したときに、自分の席に戻るために使う
+const PID=store.get('farm-shogi-player')||(()=>{ const v=hex(crypto.getRandomValues(new Uint8Array(12))); store.set('farm-shogi-player',v); return v; })();
+const loadWord=()=>store.get('farm-shogi-word')||'';
+const saveWord=w=>store.set('farm-shogi-word',w);
+const normWord=w=>w.normalize('NFKC').trim();          // 全角・半角の違いをそろえる
+const roomKey=w=>'w'+hex(new TextEncoder().encode(w)); // どんな文字でも安全なキーにする
+const newGame=n=>({n,sente:Math.random()<.5?'a':'b'}); // 先手はランダム
+
+async function api(method,path,body){
+  const opt={method};
+  if(body!==undefined){ opt.headers={'Content-Type':'application/json'}; opt.body=JSON.stringify(body); }
+  const res=await fetch(`${DB}/${path}.json`,opt);
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// 合言葉の部屋で自分の席を決める。ほぼ同時に誰かが入った場合に備えて、書いたあと読み直して確かめる
+async function findSeat(word){
+  const key=roomKey(word);
+  for(let i=0;i<3;i++){
+    const r=await api('GET',`rooms/${key}`);
+    const stale=!r||!r.players||Date.now()-(r.updatedAt||0)>CONFIG.ONLINE_ROOM_EXPIRE_HOURS*3600e3;
+    let seat;
+    try{
+      if(stale){ await api('PUT',`rooms/${key}`,{word,updatedAt:NOW,players:{a:PID}}); seat='a'; }
+      else if(r.players.a===PID) seat='a';
+      else if(r.players.b===PID) seat='b';
+      else if(!r.players.b){ await api('PATCH',`rooms/${key}`,{'players/b':PID,game:newGame(1),updatedAt:NOW}); seat='b'; }
+      else return {error:'この合言葉の部屋は、もう2人で対戦中です。別の言葉にしてください。'};
+    }catch(e){ continue; } // 先に誰かが入った。読み直してやり直す
+    const p=await api('GET',`rooms/${key}/players`);
+    if(p&&p[seat]===PID) return {key,seat};
+  }
+  return {error:'混み合っています。少し待ってから、もう一度試してください。'};
+}
+
+function startOnline(word,key,seat){
+  online={word,key,seat,room:null,game:null,myColor:0,n:0,count:0,busy:false,sent:-1,net:'',endShown:0,starting:0};
+  state=initialState(); history=[]; sel=null; upMode=false;
+  const es=new EventSource(`${DB}/rooms/${key}.json`);
+  online.es=es;
+  const onData=e=>{
+    if(!online||online.es!==es) return;
+    const d=JSON.parse(e.data);
+    if(e.type==='patch') for(const k in d.data) setAt(d.path.replace(/\/$/,'')+'/'+k,d.data[k]);
+    else setAt(d.path,d.data);
+    online.net='';
+    sync();
+  };
+  es.addEventListener('put',onData);
+  es.addEventListener('patch',onData);
+  es.addEventListener('cancel',()=>{ if(online&&online.es===es){ online.net='接続できなくなりました。退出して入り直してください。'; render(); } });
+  es.onerror=()=>{ if(online&&online.es===es){ online.net='通信が途切れています。自動でつなぎ直しています…'; render(); } };
+  render();
+}
+
+// 届いた変化を、手元の部屋データに書き込む
+function setAt(path,data){
+  const keys=path.split('/').filter(Boolean);
+  if(!keys.length){ online.room=data; return; }
+  if(!online.room||typeof online.room!=='object') online.room={};
+  let o=online.room;
+  for(const k of keys.slice(0,-1)){ if(!o[k]||typeof o[k]!=='object') o[k]={}; o=o[k]; }
+  const last=keys[keys.length-1];
+  if(data===null) delete o[last]; else o[last]=data;
+}
+
+// 部屋データから盤面を作り直して、画面に反映する
+function sync(){
+  const r=online.room;
+  if(!r||!r.players||r.players[online.seat]!==PID){
+    leaveOnline(false);
+    return openMode('部屋がなくなりました(長い時間動きがなかったか、相手が部屋を閉じました)。');
+  }
+  const g=r.game||null;
+  online.game=g;
+  if(!g){ state=initialState(); render(); return; }
+  online.myColor=g.sente===online.seat?0:1;
+  const moves=[], mv=g.moves||{};
+  for(let i=0;mv[i];i++) moves.push(mv[i]);
+  let s=initialState();
+  for(const m of moves){
+    if(!isLegalMove(s,m)){ online.net='おかしな手を受け取ったため、そこで止めています。'; break; }
+    s=advance(s,m,moveText(s,m));
+  }
+  if(g.result&&(g.result.by==='a'||g.result.by==='b')&&s.winner===null){
+    const c=g.result.by===g.sente?0:1;
+    s.log.push(`${MARK[c]}投了`); s.winner=1-c; s.resigned=true;
+  }
+  if(moves.length!==online.count||g.n!==online.n){
+    sel=null; upMode=false;
+    $('promoModal').classList.remove('open'); $('upModal').classList.remove('open');
+  }
+  online.count=moves.length; online.n=g.n;
+  if(online.busy&&moves.length>online.sent) online.busy=false;
+  state=s;
+  render();
+  if(state.winner===null){ $('endModal').classList.remove('open'); return; }
+  if(online.endShown!==g.n){ online.endShown=g.n; showEnd(); }
+  const rm=r.rematch||{};
+  if(rm[online.seat]===g.n){ $('endReset').textContent='相手を待っています…'; $('endReset').disabled=true; }
+  // 2人とも「もう一局」を押したら、部屋を作った人の画面が次の局を用意する
+  if(online.seat==='a'&&rm.a===g.n&&rm.b===g.n&&online.starting!==g.n){
+    online.starting=g.n;
+    api('PATCH',`rooms/${online.key}`,{game:newGame(g.n+1),rematch:null,updatedAt:NOW}).catch(()=>{ if(online) online.starting=0; });
+  }
+}
+
+async function sendMove(m){
+  const clean=m.kind==='move'?{kind:'move',fx:m.fx,fy:m.fy,tx:m.tx,ty:m.ty,promote:!!m.promote}
+    :m.kind==='drop'?{kind:'drop',type:m.type,tx:m.tx,ty:m.ty}
+    :{kind:'upgrade',x:m.x,y:m.y,dir:[m.dir[0],m.dir[1]]};
+  const o=online;
+  o.busy=true; o.sent=o.count; sel=null; upMode=false; render();
+  try{
+    await api('PATCH',`rooms/${o.key}`,{[`game/moves/${o.count}`]:clean,updatedAt:NOW});
+  }catch(e){
+    if(online===o){ o.busy=false; o.net='手を送れませんでした。もう一度指してください。'; render(); }
+  }
+}
+
+$('resignBtn').onclick=()=>{
+  if(!online||!online.game||state.winner!==null||!confirm('投了しますか？')) return;
+  const o=online;
+  api('PATCH',`rooms/${o.key}`,{'game/result':{by:o.seat},updatedAt:NOW})
+    .catch(()=>{ if(online===o){ o.net='投了を送れませんでした。もう一度押してください。'; render(); } });
+};
+
+function requestRematch(){
+  const o=online;
+  $('endReset').textContent='相手を待っています…'; $('endReset').disabled=true;
+  api('PATCH',`rooms/${o.key}`,{[`rematch/${o.seat}`]:o.n,updatedAt:NOW})
+    .catch(()=>{ $('endReset').textContent='もう一局'; $('endReset').disabled=false; });
+}
+
+function leaveOnline(closeRoom=true){
+  const o=online; online=null;
+  if(o){
+    o.es.close();
+    if(closeRoom&&!o.game&&o.seat==='a') api('DELETE',`rooms/${o.key}`).catch(()=>{}); // 誰も来ないうちに退出したら部屋を閉じる
+  }
+  state=initialState(); history=[]; sel=null; upMode=false;
+  ['endModal','promoModal','upModal'].forEach(id=>$(id).classList.remove('open'));
+  render();
+}
+
+if(!DB){ $('onlineArea').hidden=true; $('onlineOff').hidden=false; }
+$('word').maxLength=CONFIG.ONLINE_WORD_MAX;
 
 $('rules').innerHTML=[
   '基本は普通の将棋と同じです(打ち歩詰め・千日手の判定は未実装)。',
@@ -416,9 +734,11 @@ $('rules').innerHTML=[
   `${CONFIG.UPGRADE_COST}pt使って、自分の駒に「1マス動ける方向」を1つ足せます。強化すると、その手番は終わりです。`,
   `1つの駒に足せるのは${CONFIG.MAX_UPGRADES_PER_PIECE}方向まで。王は強化できません。王手されている間も強化できません。`,
   '強化した方向は駒の緑の点で表示されます。取られた駒は強化も成りも消えて、相手の持ち駒になります。',
+  'オンライン対戦では「待った」は使えません。',
 ].map(t=>`<li>${t}</li>`).join('');
 
 render();
+openMode();
 }
 </script>
 </body>
