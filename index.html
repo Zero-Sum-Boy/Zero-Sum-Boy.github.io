@@ -5,153 +5,146 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ゼロサム工房</title>
 <meta name="description" content="ゼロサム工房は、ボードゲーム・ブラウザゲームを公開している個人のゲーム工房です。">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 小さな個人工房の看板。誠実で、少し遊び心
-   IDEA: 盤上遊戯の作業台。将棋盤とオセロ盤が並ぶ
-   PICTURE: 盤目の上に将棋の駒とオセロの石。勝ちと負けの合計がゼロになる対局のイメージ
-   COLOUR and TYPE: 墨の地・榧色・緑のオセロ盤・白黒の石 / Shippori Mincho + Zen Kaku Gothic
-   LAYOUT: 看板(題字+図) → 作品一覧 → 工房について → 更新履歴 */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f4efe4,#16130f);--ink:light-dark(#1d1a16,#ede6d8);--sub:light-dark(#62594c,#aaa192);
-  --deep:#1f1a14;--green:#16803c;--rule:light-dark(#d9cfbd,#3a342b);--panel:light-dark(#fffaf0,#211d17)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 2000年代の個人フリゲサイト風。外部フォントは使わず、パソコンに入っている文字で表示する */
+:root{color-scheme:light;--navy:#1a3a7a;--red:#e00000;--frame:#6b8fd6;--paper:#ffffff;--back:#dfe9ff}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.in{max-width:1100px;margin:0 auto}
-nav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:14px max(5vw,16px);background:var(--deep);color:#f4efe4}
-nav b{font:800 20px "Shippori Mincho B1",serif}
-nav div{display:flex;gap:18px;font-size:14px}
-nav a{color:#f4efe4}
-.hero{background:var(--deep);color:#f4efe4;padding-top:20px}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
-h1{font:800 clamp(46px,8vw,86px)/1.02 "Shippori Mincho B1",serif;margin:0 0 16px}
-.lead{font-size:18px;margin:0 0 22px;max-width:28em;color:#e6dccb}
-.cta{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:8px;background:var(--green);color:#fff;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 4px 0 #0d5527}
-.cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.pic svg{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}
-h2{font:800 clamp(28px,4vw,40px)/1.15 "Shippori Mincho B1",serif;margin:0 0 20px}
-.works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.work{background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.thumb{aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;font:800 44px "Shippori Mincho B1",serif}
-.work .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
-.work h3{margin:0;font-size:20px}
-.work p{margin:0;color:var(--sub);font-size:15px}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:8px}
-.meta span{font-size:13px;border:1px solid var(--rule);border-radius:99px;padding:0 10px}
-.work .go{margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:6px;background:var(--deep);color:#f4efe4;font-weight:700;text-decoration:none}
-.work .soon{margin-top:8px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1px dashed var(--rule);color:var(--sub);font-size:14px}
-.alt{background:var(--panel);border-block:1px solid var(--rule)}
-.hist{list-style:none;padding:0;margin:0}
-.hist li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
-.hist time{font-weight:700;white-space:nowrap}
-footer{padding:28px max(5vw,16px);text-align:center;color:var(--sub);font-size:14px}
-@media(max-width:860px){.works{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:640px){.hero .in,.works{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.flip{animation:flip 3.2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}@keyframes flip{0%,40%{transform:scaleX(1)}50%{transform:scaleX(0)}60%,100%{transform:scaleX(1)}}}
+body{margin:0;padding:16px;color:#222;font:14px/1.7 "ＭＳ Ｐゴシック","MS PGothic","Osaka","Hiragino Kaku Gothic ProN",sans-serif;
+  background-color:var(--back);
+  background-image:linear-gradient(45deg,#cddcff 25%,transparent 25%,transparent 75%,#cddcff 75%),linear-gradient(45deg,#cddcff 25%,transparent 25%,transparent 75%,#cddcff 75%);
+  background-size:24px 24px;background-position:0 0,12px 12px}
+a{color:#0000ee}a:visited{color:#551a8b}a:hover{color:var(--red);background:#ffff99}
+.page{max-width:760px;margin:0 auto;background:var(--paper);border:3px double var(--navy);box-shadow:4px 4px 0 #9fb4e6}
+.title{background:var(--navy);color:#fff;text-align:center;padding:14px 10px 10px;border-bottom:3px double #fff}
+.title h1{margin:0;font-size:28px;letter-spacing:.15em;text-shadow:2px 2px 0 #000}
+.title h1 .st{color:#ffe14d}
+.title p{margin:4px 0 0;font-size:12px;color:#cfe0ff}
+.ticker{overflow:hidden;white-space:nowrap;background:#000;color:#7fff7f;font:13px/26px monospace;border-bottom:1px solid var(--navy)}
+.ticker span{display:inline-block;padding-left:100%}
+@media(prefers-reduced-motion:no-preference){.ticker span{animation:tick 18s linear infinite}@keyframes tick{to{transform:translateX(-100%)}}
+  .new{animation:blink 1s steps(1) infinite}@keyframes blink{50%{visibility:hidden}}}
+@media(prefers-reduced-motion:reduce){.ticker span{padding-left:10px}}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px;background:#eef3ff;border-bottom:1px dotted var(--frame)}
+.menu a{display:inline-block;padding:3px 14px;background:#d4d0c8;color:#000;text-decoration:none;border:2px outset #f4f2ee;font-size:13px}
+.menu a:active{border-style:inset}
+.menu a:hover{background:#ffff99}
+.in{padding:14px 18px}
+.welcome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.welcome h2{margin-top:0}
+.topimg{border:2px inset #ccc;padding:6px;background:#f6f6f6;text-align:center}
+.topimg svg{display:block;width:100%;height:auto}
+.topimg small{color:#666}
+h2{font-size:15px;margin:18px 0 10px;padding:3px 8px;color:#fff;background:linear-gradient(90deg,var(--navy),#6b8fd6 70%,transparent);border-left:6px solid #ffe14d}
+h2::before{content:"■ "}
+.works{display:grid;gap:10px}
+.work{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;border:1px dashed var(--frame);padding:8px;background:#fbfcff}
+.thumb{height:84px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;border:2px ridge #bbb}
+.work h3{margin:0;font-size:16px;color:var(--navy)}
+.work p{margin:2px 0}
+.new{color:var(--red);font-weight:bold;font-size:12px;margin-left:6px}
+.soon{color:#888;font-size:12px}
+.go{font-weight:bold}
+.hist{margin:0;padding:0;list-style:none;max-height:160px;overflow-y:auto;border:1px solid #ccc;background:#fffff0}
+.hist li{padding:4px 8px;border-bottom:1px dotted #ccc}
+.hist time{color:var(--navy);font-weight:bold;margin-right:8px}
+.notes{font-size:12px;color:#555;border-top:1px dotted var(--frame);margin-top:16px;padding-top:8px}
+footer{text-align:center;font-size:12px;padding:10px;background:#eef3ff;border-top:3px double var(--navy)}
+footer a{margin:0 4px}
+@media(max-width:600px){body{padding:6px}.welcome{grid-template-columns:minmax(0,1fr)}.work{grid-template-columns:80px minmax(0,1fr)}.thumb{height:64px;font-size:15px}.title h1{font-size:22px}}
 </style>
 </head>
 <body>
-<nav><b>ゼロサム工房</b><div><a href="#works">作品</a><a href="#about">工房について</a><a href="#news">更新履歴</a></div></nav>
+<div class="page" id="top">
 
-<section class="band hero">
-  <div class="in">
+<div class="title">
+  <h1><span class="st">★</span>ゼロサム工房<span class="st">★</span></h1>
+  <p>～ 盤の上の駆け引きを、ブラウザで ～</p>
+</div>
+<div class="ticker" aria-hidden="true"><span>ようこそ！ゼロサム工房へ。　強化将棋 v0.1 公開中です！　オセロとシューティングも準備中です。のんびりお待ちください……</span></div>
+<nav class="menu"><a href="#works">作品</a><a href="#about">工房について</a><a href="#news">更新履歴</a></nav>
+
+<div class="in">
+  <div class="welcome">
     <div>
-      <h1>ゼロサム<br>工房</h1>
-      <p class="lead">盤の上の駆け引きを、ブラウザで。授業で学んだゲーム理論をきっかけに作り始めた、ボードゲームとブラウザゲームの小さな工房です。</p>
-      <a class="cta" href="#works">作品を見る</a>
+      <h2>ようこそ！</h2>
+      <p>ここは、授業で学んだゲーム理論をきっかけに作り始めた、ボードゲームとブラウザゲームの小さな工房です。</p>
+      <p>作品はすべて<b>無料・登録なし</b>で、ブラウザからすぐに遊べます。ゆっくりしていってね。</p>
     </div>
-    <div class="pic">
+    <div class="topimg">
       <svg viewBox="0 0 400 300" role="img" aria-label="将棋盤の上の駒と、オセロ盤の上の白黒の石">
-        <defs>
-          <linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c27a"/><stop offset="1" stop-color="#d1a04f"/></linearGradient>
-          <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9150"/><stop offset="1" stop-color="#11683a"/></linearGradient>
-          <radialGradient id="bk" cx=".35" cy=".3"><stop offset="0" stop-color="#555"/><stop offset="1" stop-color="#0c0c0c"/></radialGradient>
-          <radialGradient id="wh" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfcac0"/></radialGradient>
-        </defs>
-        <!-- 将棋盤 -->
+        <rect width="400" height="300" fill="#fffbe6"/>
         <g transform="translate(14 40)">
-          <rect width="200" height="220" rx="6" fill="url(#wd)"/>
-          <rect y="212" width="200" height="8" fill="#a77a33"/>
-          <g stroke="#5a3f17" stroke-width="1.2"><path d="M12 12H188V200H12Z" fill="none"/>
+          <rect width="200" height="220" fill="#e8c27a" stroke="#5a3f17" stroke-width="3"/>
+          <g stroke="#5a3f17" stroke-width="1.5"><path d="M12 12H188V200H12Z" fill="none"/>
             <path d="M12 59H188M12 106H188M12 153H188M56 12V200M100 12V200M144 12V200"/></g>
-          <g font-family="Shippori Mincho B1,serif" font-weight="800" font-size="24" text-anchor="middle">
-            <g transform="translate(78 130)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#a27a35"/><text y="9" fill="#1d1a16">桂</text><circle cy="17" r="3.5" fill="#16803c" stroke="#fff"/></g>
-            <g transform="translate(122 83)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#a27a35"/><text y="9" fill="#c2361f">竜</text></g>
-            <g transform="translate(122 36) rotate(180)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#a27a35"/><text y="9" fill="#1d1a16">玉</text></g>
-            <g transform="translate(166 177)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#a27a35"/><text y="9" fill="#1d1a16">歩</text></g>
+          <g font-weight="bold" font-size="24" text-anchor="middle">
+            <g transform="translate(78 130)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#000" stroke-width="1.5"/><text y="9">桂</text><circle cy="17" r="3.5" fill="#16803c" stroke="#fff"/></g>
+            <g transform="translate(122 83)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#000" stroke-width="1.5"/><text y="9" fill="#c2361f">竜</text></g>
+            <g transform="translate(122 36) rotate(180)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#000" stroke-width="1.5"/><text y="9">玉</text></g>
+            <g transform="translate(166 177)"><path d="M0-21L15-15L19 21H-19L-15-15Z" fill="#f6e3b4" stroke="#000" stroke-width="1.5"/><text y="9">歩</text></g>
           </g>
         </g>
-        <!-- オセロ盤 -->
         <g transform="translate(232 70)">
-          <rect width="156" height="170" rx="6" fill="url(#gr)"/>
-          <rect y="162" width="156" height="8" fill="#0b4a28"/>
-          <g stroke="#0b4a28" stroke-width="1.5"><path d="M10 10H146V156H10Z" fill="none"/><path d="M10 46.5H146M10 83H146M10 119.5H146M44 10V156M78 10V156M112 10V156"/></g>
-          <circle cx="61" cy="64.7" r="13" fill="url(#wh)"/>
-          <circle cx="95" cy="64.7" r="13" fill="url(#bk)"/>
-          <circle cx="61" cy="101.2" r="13" fill="url(#bk)"/>
-          <circle class="flip" cx="95" cy="101.2" r="13" fill="url(#wh)"/>
-          <circle cx="129" cy="137.7" r="13" fill="url(#bk)"/>
+          <rect width="156" height="170" fill="#16803c" stroke="#000" stroke-width="3"/>
+          <g stroke="#000" stroke-width="1.5"><path d="M10 10H146V156H10Z" fill="none"/><path d="M10 46.5H146M10 83H146M10 119.5H146M44 10V156M78 10V156M112 10V156"/></g>
+          <g stroke="#000" stroke-width="1.5">
+          <circle cx="61" cy="64.7" r="13" fill="#fff"/>
+          <circle cx="95" cy="64.7" r="13" fill="#000"/>
+          <circle cx="61" cy="101.2" r="13" fill="#000"/>
+          <circle cx="95" cy="101.2" r="13" fill="#fff"/>
+          <circle cx="129" cy="137.7" r="13" fill="#000"/>
+          </g>
         </g>
       </svg>
+      <small>↑ 工房のイメージ図です</small>
     </div>
   </div>
-</section>
 
-<section class="band" id="works">
-  <div class="in">
-    <h2>作品</h2>
-    <div class="works">
-      <article class="work">
-        <div class="thumb" style="background:#e2b86a;color:#1d1a16">強化将棋</div>
-        <div class="body">
-          <h3>強化将棋</h3>
-          <p>ポイントを貯めて、駒に新しい動きを足していく二人対戦将棋。</p>
-          <div class="meta"><span>二人対戦</span><span>ブラウザ</span><span>v0.1</span></div>
-          <a class="go" href="games/kyoka-shogi/index.html">遊ぶ・詳しく見る</a>
-        </div>
-      </article>
-      <article class="work">
-        <div class="thumb" style="background:#16803c;color:#fff">オセロ</div>
-        <div class="body">
-          <h3>オセロ</h3>
-          <p>授業をきっかけに作ったオセロ。ブラウザで遊べる形に作り直しています。</p>
-          <div class="meta"><span>ボードゲーム</span></div>
-          <div class="soon">公開準備中</div>
-        </div>
-      </article>
-      <article class="work">
-        <div class="thumb" style="background:#1f1a14;color:#7fe0a0;font-family:monospace;font-size:34px">SHOOTER</div>
-        <div class="body">
-          <h3>シューティング</h3>
-          <p>オープンキャンパスで展示し、その場でコードを書き換えて動きを変えて見せた作品。</p>
-          <div class="meta"><span>アクション</span><span>展示作品</span></div>
-          <div class="soon">公開準備中</div>
-        </div>
-      </article>
+  <h2 id="works">作品</h2>
+  <div class="works">
+    <div class="work">
+      <div class="thumb" style="background:#e2b86a">強化将棋</div>
+      <div>
+        <h3>強化将棋<span class="new">NEW!</span></h3>
+        <p>ポイントを貯めて、駒に新しい動きを足していく二人対戦将棋。</p>
+        <p style="font-size:12px;color:#555">[二人対戦] [ブラウザ] [v0.1]</p>
+        <p><a class="go" href="games/kyoka-shogi/index.html">≫ 遊ぶ・詳しく見る</a></p>
+      </div>
+    </div>
+    <div class="work">
+      <div class="thumb" style="background:#16803c;color:#fff">オセロ</div>
+      <div>
+        <h3>オセロ</h3>
+        <p>授業をきっかけに作ったオセロ。ブラウザで遊べる形に作り直しています。</p>
+        <p class="soon">[ボードゲーム]　…… 公開準備中 ……</p>
+      </div>
+    </div>
+    <div class="work">
+      <div class="thumb" style="background:#000;color:#7fff7f;font-family:monospace">SHOOTER</div>
+      <div>
+        <h3>シューティング</h3>
+        <p>オープンキャンパスで展示し、その場でコードを書き換えて動きを変えて見せた作品。</p>
+        <p class="soon">[アクション] [展示作品]　…… 公開準備中 ……</p>
+      </div>
     </div>
   </div>
-</section>
 
-<section class="band alt" id="about">
-  <div class="in">
-    <h2>工房について</h2>
-    <p style="margin:0;max-width:40em">名前の由来は、大学の知能科学の授業で学んだ「ゼロサムゲーム」。一方が得をすれば、もう一方が同じだけ損をする。将棋やオセロのように、そんな駆け引きのあるゲームを中心に作っています。</p>
-  </div>
-</section>
+  <h2 id="about">工房について</h2>
+  <p>名前の由来は、大学の知能科学の授業で学んだ「ゼロサムゲーム」。一方が得をすれば、もう一方が同じだけ損をする。将棋やオセロのように、そんな駆け引きのあるゲームを中心に作っています。</p>
 
-<section class="band" id="news">
-  <div class="in">
-    <h2>更新履歴</h2>
-    <ul class="hist">
-      <li><time datetime="2026-11-26">2026.11.26</time><span>ゼロサム工房を開設しました。</span></li>
-      <li><time datetime="2026-11-25">2026.11.25</time><span>強化将棋 v0.1 を公開しました。</span></li>
-    </ul>
-  </div>
-</section>
+  <h2 id="news">更新履歴</h2>
+  <ul class="hist">
+    <li><time datetime="2026-11-26">2026.11.26</time>ゼロサム工房を開設しました！</li>
+    <li><time datetime="2026-11-25">2026.11.25</time>強化将棋 v0.1 を公開しました。</li>
+  </ul>
 
-<footer>© 2026 ゼロサム工房</footer>
+  <p class="notes">※ このサイトはリンクフリーです。<br>※ パソコン・スマホどちらでも見られます。</p>
+</div>
+
+<footer>
+  <a href="#top">▲ ページの先頭へ</a><br>
+  Since 2026.11.26　© ゼロサム工房
+</footer>
+</div>
 </body>
 </html>

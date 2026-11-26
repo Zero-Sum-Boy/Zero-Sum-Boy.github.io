@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>強化将棋</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 落ち着いた和の盤上遊戯、説明は簡潔
-   IDEA: 榧(かや)の将棋盤と駒台
-   PICTURE: 盤そのもの。強化された方向は駒の縁に朱の点で示す
-   COLOUR and TYPE: 榧色の盤、墨、朱の差し色 / Shippori Mincho(駒)+Zen Kaku Gothic(本文)
+/* 2000年代の個人フリゲサイト風(工房トップとそろえる)。盤と駒は見やすさを優先して落ち着いた色のまま
    LAYOUT: 上に後手駒台、中央に盤、下に先手駒台。横に操作パネル(狭い画面では下) */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f4efe4,#16130f);--ink:light-dark(#1d1a16,#ede6d8);--sub:light-dark(#6b6357,#a89f90);
+:root{color-scheme:light;
+  --bg:#dfe9ff;--ink:#222;--sub:#555;--navy:#1a3a7a;
   --board:#e2b86a;--board2:#d4a654;--line:#5a3f17;--piece:#f6e3b4;--piece2:#e8cd8f;--pink:#1d1a16;
   --accent:#c2361f;--hl:rgba(194,54,31,.28);--sel:rgba(40,90,200,.35);--last:rgba(255,240,120,.55);
-  --panel:light-dark(#fffaf0,#211d17);--rule:light-dark(#d9cfbd,#3a342b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  --panel:#ffffff;--rule:#6b8fd6}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
-header{padding:18px max(4vw,14px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
-h1{font:800 34px/1.05 "Shippori Mincho B1",serif;margin:0}
-header p{margin:0;color:var(--sub);font-size:14px}
+body{margin:0;color:var(--ink);font:14px/1.6 "ＭＳ Ｐゴシック","MS PGothic","Osaka","Hiragino Kaku Gothic ProN",sans-serif;overflow-x:clip;
+  background-color:var(--bg);
+  background-image:linear-gradient(45deg,#cddcff 25%,transparent 25%,transparent 75%,#cddcff 75%),linear-gradient(45deg,#cddcff 25%,transparent 25%,transparent 75%,#cddcff 75%);
+  background-size:24px 24px;background-position:0 0,12px 12px}
+a{color:#0000ee}a:hover{color:#e00000;background:#ffff99}
+header{background:var(--navy);color:#fff;border-bottom:3px double #fff;padding:8px max(4vw,14px);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+header a{color:#ffe14d;font-size:13px;width:100%}
+header a:hover{color:#000}
+h1{font-size:24px;line-height:1.2;letter-spacing:.1em;margin:0;text-shadow:2px 2px 0 #000}
+header p{margin:0;color:#cfe0ff;font-size:12px}
 main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,320px);gap:20px;padding:10px max(4vw,14px) 40px;justify-content:center;align-items:start}
 @media(max-width:900px){main{grid-template-columns:minmax(0,560px)}}
 .stand{display:flex;flex-wrap:wrap;gap:6px;min-height:58px;padding:8px 10px;background:var(--board2);border-radius:6px;align-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
@@ -40,44 +40,50 @@ main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,320px);gap:20px
 .cell.tgt::after{content:"";position:absolute;width:28%;height:26%;border-radius:50%;background:var(--accent);opacity:.55;pointer-events:none}
 .cell.tgt.cap::after{width:86%;height:86%;background:none;border:3px solid var(--accent);border-radius:8px}
 .cell.upg{background:rgba(40,150,90,.25)}
-.pc{position:relative;width:86%;height:92%;background:linear-gradient(170deg,var(--piece),var(--piece2));clip-path:polygon(50% 0,86% 16%,100% 100%,0 100%,14% 16%);display:flex;align-items:center;justify-content:center;font:800 clamp(14px,4.2vw,25px)/1 "Shippori Mincho B1",serif;color:var(--pink)}
+.pc{position:relative;width:86%;height:92%;background:linear-gradient(170deg,var(--piece),var(--piece2));clip-path:polygon(50% 0,86% 16%,100% 100%,0 100%,14% 16%);display:flex;align-items:center;justify-content:center;font:bold clamp(14px,4.2vw,25px)/1 "游明朝","Yu Mincho","ＭＳ 明朝","Hiragino Mincho ProN",serif;color:var(--pink)}
 .pc.g{transform:rotate(180deg)}
 .pc.pr{color:var(--accent)}
 .pc i{position:absolute;width:15%;height:14%;border-radius:50%;background:#16803c;box-shadow:0 0 0 1px #fff}
 .side{display:grid;gap:14px}
-.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px}
-.status{font:700 20px/1.3 "Shippori Mincho B1",serif}
-.status.check{color:var(--accent)}
+.card{background:var(--panel);border:3px double var(--navy);padding:12px;box-shadow:3px 3px 0 #9fb4e6}
+.status{font-weight:bold;font-size:18px;line-height:1.3;color:var(--navy)}
+.status.check{color:#e00000}
 .pts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.pts div{border:1px solid var(--rule);border-radius:6px;padding:6px 10px;font-size:14px}
-.pts div.now{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.pts strong{display:block;font-size:24px;line-height:1.1}
+.pts div{border:1px dashed var(--rule);padding:6px 10px;font-size:13px;background:#fbfcff}
+.pts div.now{border:2px solid #e00000;background:#fffff0}
+.pts strong{display:block;font-size:24px;line-height:1.1;font-family:monospace}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-button.b{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
-button.b.main{background:#16803c;border-color:#16803c;color:#fff}
-button.b.main.on{background:#0d5527}
-button.b:disabled{opacity:.4;cursor:not-allowed}
+button.b{min-height:40px;padding:0 14px;border:2px outset #f4f2ee;background:#d4d0c8;color:#000;font:bold 14px "ＭＳ Ｐゴシック","MS PGothic",sans-serif;cursor:pointer}
+button.b:hover:not(:disabled){background:#ffff99}
+button.b:active:not(:disabled){border-style:inset}
+button.b.main{background:#ffe14d;border-color:#fff3a8}
+button.b.main.on{border-style:inset;background:#f0c800}
+button.b:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible{outline:3px solid #2858c8;outline-offset:2px}
 .hint{font-size:14px;color:var(--sub);margin:10px 0 0}
 .log{max-height:220px;overflow-y:auto;font-size:14px;margin:6px 0 0;padding-left:1.8em}
 .log li{padding:1px 0}
-details summary{cursor:pointer;font-weight:700}
+.card>strong,details summary{color:var(--navy)}
+details summary{cursor:pointer;font-weight:bold}
 details ul{padding-left:1.2em;margin:8px 0 0;font-size:14px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
 .modal.open{display:flex}
-.box{background:var(--panel);color:var(--ink);border-radius:10px;padding:20px;width:min(360px,100%);text-align:center}
-.box h2{font:800 22px/1.2 "Shippori Mincho B1",serif;margin:0 0 6px}
+.box{background:var(--panel);color:var(--ink);border:3px double var(--navy);box-shadow:4px 4px 0 #000;padding:0 0 16px;width:min(360px,100%);text-align:center}
+.box h2{font-size:15px;line-height:1.2;margin:0 0 10px;padding:6px 10px;background:var(--navy);color:#fff;text-align:left}
+.box h2::before{content:"■ "}
+.box>p,.box>.btns,.box>.grid3,.box>button{margin-left:14px;margin-right:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:14px 0}
-.grid3 button{height:64px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
-.grid3 button.have{background:#d9cfbd;color:#6b6357;cursor:default}
-.grid3 button.new{background:#e3f4e8;border-color:#16803c;color:#0d5527}
+.grid3 button{height:64px;border:2px outset #f4f2ee;background:#d4d0c8;color:#000;font:bold 13px "ＭＳ Ｐゴシック","MS PGothic",sans-serif;cursor:pointer}
+.grid3 button.have{background:#eee;color:#888;border-style:solid;border-color:#ccc;cursor:default}
+.grid3 button.new{background:#c8f7c8;color:#064d06}
+.grid3 button.new:hover{background:#ffff99}
 .grid3 .mid{display:flex;align-items:center;justify-content:center}
 .grid3 .mid .pc{width:48px;height:54px;font-size:24px}
 @media (prefers-reduced-motion:no-preference){.cell .pc{transition:transform .12s}.cell:hover .pc:not(.g){transform:translateY(-2px)}}
 </style>
 </head>
 <body>
-<header><a href="index.html" style="color:var(--sub);font-size:14px;width:100%">← ホームへ戻る</a><h1>強化将棋</h1><p>ポイントを貯めて、駒に新しい動きを足していく二人対戦将棋</p></header>
+<header><a href="index.html">← 強化将棋のページへ戻る</a><h1>強化将棋</h1><p>～ ポイントを貯めて、駒に新しい動きを足していく二人対戦将棋 ～</p></header>
 <main>
   <section>
     <div class="stand top" id="hand1"></div>
