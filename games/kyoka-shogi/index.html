@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>強化将棋 | ゼロサム工房</title>
+<meta name="description" content="ポイントを貯めて駒に新しい動きを足していく、独自ルールの二人対戦将棋。ブラウザですぐ遊べます。">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 遊び心のある和のゲーム告知ポスター
+   IDEA: 榧の将棋盤と、朱で書き込まれた「新しい一手」
+   PICTURE: 盤の一角に桂馬。元の動き(墨)と強化で足した動き(緑)を図示
+   COLOUR and TYPE: 墨の地・榧色の盤・緑の差し色 / Shippori Mincho + Zen Kaku Gothic
+   LAYOUT: 大きな題字と図、遊び方3段、開発ノート、更新履歴 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4efe4,#16130f);--ink:light-dark(#1d1a16,#ede6d8);--sub:light-dark(#62594c,#aaa192);
+  --deep:#1f1a14;--wood:#e2b86a;--wood2:#d4a654;--line:#5a3f17;--piece:#f6e3b4;--green:#16803c;--rule:light-dark(#d9cfbd,#3a342b);--panel:light-dark(#fffaf0,#211d17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(5vw,16px);background:var(--deep);color:#f4efe4}
+nav b{font:800 20px "Shippori Mincho B1",serif}
+nav a{color:#f4efe4;font-size:14px}
+.hero{background:var(--deep);color:#f4efe4;padding-top:24px}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+h1{font:800 clamp(44px,8vw,84px)/1.02 "Shippori Mincho B1",serif;margin:0 0 14px;text-wrap:balance}
+.lead{font-size:18px;margin:0 0 22px;max-width:30em;color:#e6dccb}
+.cta{display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:8px;background:var(--green);color:#fff;font:700 18px "Zen Kaku Gothic New",sans-serif;text-decoration:none;box-shadow:0 4px 0 #0d5527}
+.cta:hover{background:#13703a}.cta:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.tags li{border:1px solid #5b5040;border-radius:99px;padding:2px 12px;font-size:14px;color:#d9cfbd}
+.fig{background:var(--wood);border-radius:10px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.fig svg{display:block;width:100%;height:auto}
+.cap{font-size:14px;color:#d9cfbd;margin:10px 2px 0}
+h2{font:800 clamp(28px,4vw,40px)/1.15 "Shippori Mincho B1",serif;margin:0 0 20px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:0;margin:0;list-style:none;counter-reset:s}
+.steps li{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px}
+.steps li::before{counter-increment:s;content:counter(s);display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--deep);color:#f4efe4;align-items:center;justify-content:center;font:800 18px "Shippori Mincho B1",serif;margin-bottom:8px}
+.steps h3{margin:0 0 4px;font-size:18px}.steps p{margin:0;color:var(--sub)}
+.hist{list-style:none;padding:0;margin:0}
+.hist li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--rule)}
+.hist time{font-weight:700;white-space:nowrap}
+.alt{background:var(--panel);border-block:1px solid var(--rule)}
+footer{padding:28px max(5vw,16px);text-align:center;color:var(--sub);font-size:14px}
+@media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.new{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}}
+</style>
+</head>
+<body>
+<nav><a href="../../index.html" style="font-size:14px">← ゼロサム工房</a><b>強化将棋</b><a href="play.html">今すぐ遊ぶ →</a></nav>
+
+<section class="band hero">
+  <div class="in">
+    <div>
+      <h1>駒を、<br>育てる将棋。</h1>
+      <p class="lead">指すたびにポイントが貯まり、自分の駒に新しい動きを足せる。桂馬が後ろに下がり、歩が横に動く。毎局ちがう形になる、二人対戦の将棋です。</p>
+      <a class="cta" href="play.html">ブラウザで遊ぶ</a>
+      <ul class="tags"><li>登録不要</li><li>無料</li><li>スマホでも遊べる</li><li>1台で二人対戦</li></ul>
+    </div>
+    <div>
+      <div class="fig">
+        <svg viewBox="0 0 300 300" role="img" aria-label="桂馬の動き。元の動きは前方2か所へのジャンプ、強化で後ろ1マスの動きを追加">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d1a16"/></marker>
+          <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16803c"/></marker></defs>
+          <rect x="0" y="0" width="300" height="300" fill="#e2b86a"/>
+          <g stroke="#5a3f17" stroke-width="1.5">
+            <path d="M0 60H300M0 120H300M0 180H300M0 240H300M60 0V300M120 0V300M180 0V300M240 0V300"/>
+          </g>
+          <rect x="60" y="0" width="60" height="60" fill="#1d1a16" opacity=".12"/>
+          <rect x="180" y="0" width="60" height="60" fill="#1d1a16" opacity=".12"/>
+          <rect class="new" x="120" y="180" width="60" height="60" fill="#16803c" opacity=".3"/>
+          <path d="M150 122 L96 58" stroke="#1d1a16" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+          <path d="M150 122 L204 58" stroke="#1d1a16" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+          <path d="M150 178 L150 222" stroke="#16803c" stroke-width="5" fill="none" marker-end="url(#ag)"/>
+          <g transform="translate(150 150)">
+            <path d="M0-27L19-19L25 27H-25L-19-19Z" fill="#f6e3b4" stroke="#a27a35" stroke-width="1.5"/>
+            <text y="11" text-anchor="middle" font-family="Shippori Mincho B1,serif" font-weight="800" font-size="28" fill="#1d1a16">桂</text>
+            <circle cx="0" cy="22" r="4" fill="#16803c" stroke="#fff" stroke-width="1.5"/>
+          </g>
+          <text x="90" y="290" font-family="Zen Kaku Gothic New,sans-serif" font-size="15" font-weight="700" fill="#0d5527">＋強化：後ろ</text>
+        </svg>
+      </div>
+      <p class="cap">黒い矢印が桂馬の元の動き、緑の矢印がポイントで足した動き。足した方向は駒の緑の点で分かります。</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>遊び方</h2>
+    <ol class="steps">
+      <li><h3>普通に指す</h3><p>ルールは基本的に普通の将棋と同じ。王を詰ませたほうの勝ちです。</p></li>
+      <li><h3>ポイントを貯める</h3><p>1手指すごとに1pt。駒を取ると、歩1〜飛角5ptをもらえます。</p></li>
+      <li><h3>駒を強化する</h3><p>3ptで、自分の駒に「1マス動ける方向」を1つ追加。強化にも1手を使うので、使いどころが勝負を分けます。</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in">
+    <h2>更新履歴</h2>
+    <ul class="hist">
+      <li><time datetime="2026-11-25">2026.11.25</time><span>v0.1 公開。二人対戦、駒の強化、待った、棋譜表示。</span></li>
+    </ul>
+    <p style="color:var(--sub);font-size:14px;margin-top:16px">遊んだ感想を募集しています(感想フォームは準備中です)。</p>
+  </div>
+</section>
+
+<footer>© 2026 <a href="../../index.html" style="color:inherit">ゼロサム工房</a> ・ 強化将棋 ・ <a href="play.html" style="color:inherit">遊ぶ</a></footer>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>強化将棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた和の盤上遊戯、説明は簡潔
+   IDEA: 榧(かや)の将棋盤と駒台
+   PICTURE: 盤そのもの。強化された方向は駒の縁に朱の点で示す
+   COLOUR and TYPE: 榧色の盤、墨、朱の差し色 / Shippori Mincho(駒)+Zen Kaku Gothic(本文)
+   LAYOUT: 上に後手駒台、中央に盤、下に先手駒台。横に操作パネル(狭い画面では下) */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4efe4,#16130f);--ink:light-dark(#1d1a16,#ede6d8);--sub:light-dark(#6b6357,#a89f90);
+  --board:#e2b86a;--board2:#d4a654;--line:#5a3f17;--piece:#f6e3b4;--piece2:#e8cd8f;--pink:#1d1a16;
+  --accent:#c2361f;--hl:rgba(194,54,31,.28);--sel:rgba(40,90,200,.35);--last:rgba(255,240,120,.55);
+  --panel:light-dark(#fffaf0,#211d17);--rule:light-dark(#d9cfbd,#3a342b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,14px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font:800 34px/1.05 "Shippori Mincho B1",serif;margin:0}
+header p{margin:0;color:var(--sub);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,320px);gap:20px;padding:10px max(4vw,14px) 40px;justify-content:center;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,560px)}}
+.stand{display:flex;flex-wrap:wrap;gap:6px;min-height:58px;padding:8px 10px;background:var(--board2);border-radius:6px;align-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.stand .who{font-weight:700;color:#3b2a10;margin-right:6px;font-size:14px}
+.stand.top{transform:rotate(180deg)}
+.hp{position:relative;width:42px;height:46px;border:0;background:none;padding:0;cursor:pointer}
+.hp .pc{width:100%;height:100%}
+.hp b{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:var(--bg);font-size:12px;border-radius:9px;padding:0 6px;line-height:18px}
+.hp.on .pc{outline:3px solid #2858c8;outline-offset:1px}
+.boardwrap{background:var(--board);padding:clamp(6px,2vw,14px);border-radius:6px;margin:8px 0;box-shadow:0 10px 24px rgba(60,35,5,.25),inset 0 0 0 1px rgba(0,0,0,.2)}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:2px solid var(--line);aspect-ratio:9/9.8}
+.cell{position:relative;border:1px solid var(--line);margin:-0.5px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:2px}
+.cell.last{background:var(--last)}
+.cell.sel{background:var(--sel)}
+.cell.tgt::after{content:"";position:absolute;width:28%;height:26%;border-radius:50%;background:var(--accent);opacity:.55;pointer-events:none}
+.cell.tgt.cap::after{width:86%;height:86%;background:none;border:3px solid var(--accent);border-radius:8px}
+.cell.upg{background:rgba(40,150,90,.25)}
+.pc{position:relative;width:86%;height:92%;background:linear-gradient(170deg,var(--piece),var(--piece2));clip-path:polygon(50% 0,86% 16%,100% 100%,0 100%,14% 16%);display:flex;align-items:center;justify-content:center;font:800 clamp(14px,4.2vw,25px)/1 "Shippori Mincho B1",serif;color:var(--pink)}
+.pc.g{transform:rotate(180deg)}
+.pc.pr{color:var(--accent)}
+.pc i{position:absolute;width:15%;height:14%;border-radius:50%;background:#16803c;box-shadow:0 0 0 1px #fff}
+.side{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:14px}
+.status{font:700 20px/1.3 "Shippori Mincho B1",serif}
+.status.check{color:var(--accent)}
+.pts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pts div{border:1px solid var(--rule);border-radius:6px;padding:6px 10px;font-size:14px}
+.pts div.now{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.pts strong{display:block;font-size:24px;line-height:1.1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:700 15px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+button.b.main{background:#16803c;border-color:#16803c;color:#fff}
+button.b.main.on{background:#0d5527}
+button.b:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid #2858c8;outline-offset:2px}
+.hint{font-size:14px;color:var(--sub);margin:10px 0 0}
+.log{max-height:220px;overflow-y:auto;font-size:14px;margin:6px 0 0;padding-left:1.8em}
+.log li{padding:1px 0}
+details summary{cursor:pointer;font-weight:700}
+details ul{padding-left:1.2em;margin:8px 0 0;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.box{background:var(--panel);color:var(--ink);border-radius:10px;padding:20px;width:min(360px,100%);text-align:center}
+.box h2{font:800 22px/1.2 "Shippori Mincho B1",serif;margin:0 0 6px}
+.grid3{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:14px 0}
+.grid3 button{height:64px;border-radius:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:700 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.grid3 button.have{background:#d9cfbd;color:#6b6357;cursor:default}
+.grid3 button.new{background:#e3f4e8;border-color:#16803c;color:#0d5527}
+.grid3 .mid{display:flex;align-items:center;justify-content:center}
+.grid3 .mid .pc{width:48px;height:54px;font-size:24px}
+@media (prefers-reduced-motion:no-preference){.cell .pc{transition:transform .12s}.cell:hover .pc:not(.g){transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header><a href="index.html" style="color:var(--sub);font-size:14px;width:100%">← ホームへ戻る</a><h1>強化将棋</h1><p>ポイントを貯めて、駒に新しい動きを足していく二人対戦将棋</p></header>
+<main>
+  <section>
+    <div class="stand top" id="hand1"></div>
+    <div class="boardwrap"><div class="board" id="board" aria-label="将棋盤"></div></div>
+    <div class="stand" id="hand0"></div>
+  </section>
+  <aside class="side">
+    <div class="card">
+      <div class="status" id="status"></div>
+      <div class="pts"><div id="pt0">先手 ▲<strong>0</strong>pt</div><div id="pt1">後手 △<strong>0</strong>pt</div></div>
+      <div class="btns">
+        <button class="b main" id="upBtn">駒を強化する</button>
+        <button class="b" id="undoBtn">待った</button>
+        <button class="b" id="resetBtn">最初から</button>
+      </div>
+      <p class="hint" id="hint"></p>
+    </div>
+    <div class="card">
+      <details open><summary>ルール</summary><ul id="rules"></ul></details>
+    </div>
+    <div class="card"><strong>棋譜</strong><ol class="log" id="log"></ol></div>
+  </aside>
+</main>
+
+<div class="modal" id="promoModal"><div class="box"><h2>成りますか？</h2><div class="btns" style="justify-content:center">
+  <button class="b main" id="promoYes">成る</button><button class="b" id="promoNo">成らない</button></div></div></div>
+
+<div class="modal" id="upModal"><div class="box"><h2>強化する方向を選ぶ</h2>
+  <p class="hint" id="upInfo"></p><div class="grid3" id="upGrid"></div>
+  <button class="b" id="upCancel">やめる</button></div></div>
+
+<div class="modal" id="endModal"><div class="box"><h2 id="endText"></h2>
+  <div class="btns" style="justify-content:center"><button class="b main" id="endReset">もう一度</button><button class="b" id="endClose">盤面を見る</button></div></div></div>
+
+<script>
+{
+/* =========================================================
+   ① 設定(ゲームバランスはここを変えるだけで調整できる)
+   ========================================================= */
+const CONFIG = {
+  UPGRADE_COST: 3,              // 強化1回に必要なポイント
+  POINTS_PER_TURN: 1,           // 1手指すごとにもらえるポイント
+  MAX_UPGRADES_PER_PIECE: 2,    // 1つの駒に足せる方向の上限
+  CAPTURE_POINTS: {FU:1,KY:2,KE:2,GI:3,KI:3,KA:5,HI:5,OU:0}, // 駒を取ったときのポイント
+  CAPTURE_BONUS_PER_UPGRADE: 1, // 強化済みの駒を取ると、強化1つにつき追加
+};
+
+/* =========================================================
+   ② 駒の定義
+   方向は「その駒の持ち主から見た向き」で書く。[dx, dy] で dy=-1 が前。
+   後手の駒は符号を反転させて盤上の向きに直す。
+   ========================================================= */
+const KING8  = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+const GOLD   = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[0,1]];
+const SILVER = [[-1,-1],[0,-1],[1,-1],[-1,1],[1,1]];
+const DIAG   = [[-1,-1],[1,-1],[-1,1],[1,1]];
+const ORTHO  = [[0,-1],[-1,0],[1,0],[0,1]];
+const NAME   = {FU:'歩',KY:'香',KE:'桂',GI:'銀',KI:'金',KA:'角',HI:'飛',OU:'王'};
+const PNAME  = {FU:'と',KY:'杏',KE:'圭',GI:'全',KA:'馬',HI:'竜'};
+const DIRNAME = {'-1,-1':'左前','0,-1':'前','1,-1':'右前','-1,0':'左','1,0':'右','-1,1':'左後','0,1':'後','1,1':'右後'};
+const HAND_ORDER = ['HI','KA','KI','GI','KE','KY','FU'];
+const RANK = ['一','二','三','四','五','六','七','八','九'];
+const PLAYER = ['先手','後手'], MARK = ['▲','△'];
+
+// 駒の「元々の動き」: steps=1マスだけ(桂は跳ぶ), slides=どこまでも進める
+function baseRule(p){
+  if(p.promoted){
+    if(p.type==='KA') return {steps:ORTHO, slides:DIAG};
+    if(p.type==='HI') return {steps:DIAG, slides:ORTHO};
+    return {steps:GOLD, slides:[]};
+  }
+  switch(p.type){
+    case 'FU': return {steps:[[0,-1]], slides:[]};
+    case 'KY': return {steps:[], slides:[[0,-1]]};
+    case 'KE': return {steps:[[-1,-2],[1,-2]], slides:[]};
+    case 'GI': return {steps:SILVER, slides:[]};
+    case 'KI': return {steps:GOLD, slides:[]};
+    case 'KA': return {steps:[], slides:DIAG};
+    case 'HI': return {steps:[], slides:ORTHO};
+    case 'OU': return {steps:KING8, slides:[]};
+  }
+}
+// 元の動き + 強化で足した方向
+function moveRule(p){ const b=baseRule(p); return {steps:[...b.steps,...p.extra], slides:b.slides}; }
+// その方向にすでに1マス動けるか(強化の候補から外すため)
+function canAlready(p,d){
+  const r=moveRule(p), same=a=>a[0]===d[0]&&a[1]===d[1];
+  return r.steps.some(same)||r.slides.some(same);
+}
+
+/* =========================================================
+   ③ ルールエンジン(画面と切り離して、盤面データだけを扱う)
+   ========================================================= */
+const inB=(x,y)=>x>=0&&x<9&&y>=0&&y<9;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const piece=(type,owner)=>({type,owner,promoted:false,extra:[]});
+const relRank=(owner,y)=>owner===0?y:8-y; // 持ち主から見て何段目か(0=敵陣の一番奥)
+
+function initialState(){
+  const b=Array.from({length:9},()=>Array(9).fill(null));
+  const back=['KY','KE','GI','KI','OU','KI','GI','KE','KY'];
+  for(let x=0;x<9;x++){
+    b[0][x]=piece(back[x],1); b[8][x]=piece(back[x],0);
+    b[2][x]=piece('FU',1);    b[6][x]=piece('FU',0);
+  }
+  b[1][1]=piece('HI',1); b[1][7]=piece('KA',1);
+  b[7][1]=piece('KA',0); b[7][7]=piece('HI',0);
+  return {board:b, hands:[{},{}], points:[0,0], turn:0, winner:null, last:null, log:[]};
+}
+
+// 王手などを考えない「動ける先」の一覧
+function pseudoTargets(board,x,y){
+  const p=board[y][x], s=p.owner===0?1:-1, r=moveRule(p), out=[], seen=new Set();
+  const add=(nx,ny)=>{const k=nx+','+ny; if(!seen.has(k)){seen.add(k); out.push([nx,ny]);}};
+  for(const [dx,dy] of r.steps){
+    const nx=x+dx*s, ny=y+dy*s;
+    if(!inB(nx,ny)) continue;
+    const t=board[ny][nx];
+    if(!t||t.owner!==p.owner) add(nx,ny);
+  }
+  for(const [dx,dy] of r.slides){
+    let nx=x+dx*s, ny=y+dy*s;
+    while(inB(nx,ny)){
+      const t=board[ny][nx];
+      if(t){ if(t.owner!==p.owner) add(nx,ny); break; }
+      add(nx,ny); nx+=dx*s; ny+=dy*s;
+    }
+  }
+  return out;
+}
+function findKing(board,owner){
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){const p=board[y][x]; if(p&&p.type==='OU'&&p.owner===owner) return [x,y];}
+  return null;
+}
+function attacked(board,tx,ty,by){
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    const p=board[y][x];
+    if(p&&p.owner===by&&pseudoTargets(board,x,y).some(([a,b])=>a===tx&&b===ty)) return true;
+  }
+  return false;
+}
+function inCheck(board,owner){ const k=findKing(board,owner); return !!k&&attacked(board,k[0],k[1],1-owner); }
+
+function canPromote(p,fy,ty){
+  if(p.promoted||p.type==='KI'||p.type==='OU') return false;
+  return relRank(p.owner,fy)<=2||relRank(p.owner,ty)<=2;
+}
+function mustPromote(p,ty){
+  const r=relRank(p.owner,ty);
+  return ((p.type==='FU'||p.type==='KY')&&r===0)||(p.type==='KE'&&r<=1);
+}
+
+// 手を盤面に適用した「新しい状態」を返す(元の状態は変えない)
+function apply(state,m){
+  const s=clone(state), me=s.turn, b=s.board;
+  if(m.kind==='move'){
+    const p=b[m.fy][m.fx], cap=b[m.ty][m.tx];
+    if(cap){
+      s.points[me]+=CONFIG.CAPTURE_POINTS[cap.type]+cap.extra.length*CONFIG.CAPTURE_BONUS_PER_UPGRADE;
+      s.hands[me][cap.type]=(s.hands[me][cap.type]||0)+1; // 取った駒は強化も成りも消えて持ち駒へ
+    }
+    if(m.promote) p.promoted=true;
+    b[m.ty][m.tx]=p; b[m.fy][m.fx]=null;
+    s.last=[m.tx,m.ty];
+  }else if(m.kind==='drop'){
+    b[m.ty][m.tx]=piece(m.type,me);
+    if(--s.hands[me][m.type]===0) delete s.hands[me][m.type];
+    s.last=[m.tx,m.ty];
+  }else if(m.kind==='upgrade'){
+    b[m.y][m.x].extra.push(m.dir);
+    s.points[me]-=CONFIG.UPGRADE_COST;
+    s.last=[m.x,m.y];
+  }
+  return s;
+}
+// 指したあと自分の王が取られる手は反則なので除外
+function leavesKingSafe(state,m){ return !inCheck(apply(state,m).board,state.turn); }
+
+function legalTargets(state,x,y){
+  return pseudoTargets(state.board,x,y).filter(([tx,ty])=>leavesKingSafe(state,{kind:'move',fx:x,fy:y,tx,ty}));
+}
+function legalDrops(state,type){
+  const me=state.turn, b=state.board, out=[];
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    if(b[y][x]) continue;
+    const r=relRank(me,y);
+    if((type==='FU'||type==='KY')&&r===0) continue;
+    if(type==='KE'&&r<=1) continue;
+    if(type==='FU'&&b.some(row=>{const p=row[x];return p&&p.owner===me&&p.type==='FU'&&!p.promoted;})) continue; // 二歩
+    if(leavesKingSafe(state,{kind:'drop',type,tx:x,ty:y})) out.push([x,y]);
+  }
+  return out;
+}
+function hasAnyLegal(state){
+  const b=state.board;
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){const p=b[y][x]; if(p&&p.owner===state.turn&&legalTargets(state,x,y).length) return true;}
+  return Object.keys(state.hands[state.turn]).some(t=>legalDrops(state,t).length);
+}
+function upgradeOptions(state,x,y){
+  const p=state.board[y][x];
+  if(!p||p.owner!==state.turn||p.type==='OU') return [];
+  if(p.extra.length>=CONFIG.MAX_UPGRADES_PER_PIECE) return [];
+  return KING8.filter(d=>!canAlready(p,d));
+}
+function canUpgradeNow(state){
+  return state.points[state.turn]>=CONFIG.UPGRADE_COST && !inCheck(state.board,state.turn);
+}
+
+/* =========================================================
+   ④ 画面と操作
+   ========================================================= */
+let state=initialState(), history=[], sel=null, upMode=false, pending=null;
+const $=id=>document.getElementById(id);
+const sq=(x,y)=>`${9-x}${RANK[y]}`;
+const pname=p=>p.promoted?PNAME[p.type]:(p.type==='OU'&&p.owner===1?'玉':NAME[p.type]);
+
+function pieceHTML(p){
+  const dots=p.extra.map(([dx,dy])=>`<i style="left:${42+dx*40}%;top:${44+dy*40}%"></i>`).join('');
+  return `<div class="pc${p.owner===1?' g':''}${p.promoted?' pr':''}">${pname(p)}${dots}</div>`;
+}
+
+function render(){
+  const b=state.board;
+  let targets=[];
+  if(sel&&sel.kind==='board') targets=legalTargets(state,sel.x,sel.y);
+  if(sel&&sel.kind==='hand') targets=legalDrops(state,sel.type);
+  const isT=(x,y)=>targets.some(([a,c])=>a===x&&c===y);
+  let h='';
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    const p=b[y][x], cls=['cell'];
+    if(state.last&&state.last[0]===x&&state.last[1]===y) cls.push('last');
+    if(sel&&sel.kind==='board'&&sel.x===x&&sel.y===y) cls.push('sel');
+    if(isT(x,y)) cls.push('tgt', p?'cap':'');
+    if(upMode&&p&&upgradeOptions(state,x,y).length) cls.push('upg');
+    h+=`<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}" role="button" aria-label="${sq(x,y)}${p?PLAYER[p.owner]+pname(p):''}">${p?pieceHTML(p):''}</div>`;
+  }
+  $('board').innerHTML=h;
+  for(const o of [0,1]){
+    const hand=state.hands[o];
+    $('hand'+o).innerHTML=`<span class="who">${MARK[o]}${PLAYER[o]}の持ち駒</span>`+
+      HAND_ORDER.filter(t=>hand[t]).map(t=>`<button class="hp${sel&&sel.kind==='hand'&&sel.type===t&&state.turn===o?' on':''}" data-o="${o}" data-t="${t}" aria-label="持ち駒${NAME[t]}"><div class="pc">${NAME[t]}</div>${hand[t]>1?`<b>${hand[t]}</b>`:''}</button>`).join('');
+    $('pt'+o).className=state.turn===o&&!state.winner?'now':'';
+    $('pt'+o).querySelector('strong').textContent=state.points[o];
+  }
+  const chk=!state.winner&&inCheck(b,state.turn);
+  $('status').textContent=state.winner!==null?`${PLAYER[state.winner]}の勝ち`:`${MARK[state.turn]}${PLAYER[state.turn]}の番${chk?' ― 王手！':''}`;
+  $('status').className='status'+(chk?' check':'');
+  const upOk=!state.winner&&canUpgradeNow(state);
+  $('upBtn').disabled=!upOk&&!upMode;
+  $('upBtn').classList.toggle('on',upMode);
+  $('upBtn').textContent=upMode?'強化をやめる':`駒を強化する(${CONFIG.UPGRADE_COST}pt)`;
+  $('undoBtn').disabled=!history.length;
+  $('hint').textContent=upMode?'緑色の駒をクリックして、足したい方向を選んでください。強化すると1手使います。'
+    :chk?'王手されています。王を守る手しか指せません(強化もできません)。'
+    :'駒をクリックすると動ける場所が表示されます。持ち駒は駒台から選んで打てます。';
+  $('log').innerHTML=state.log.map(l=>`<li>${l}</li>`).join('');
+  $('log').scrollTop=1e5;
+}
+
+function commit(m,text){
+  history.push(state);
+  const next=apply(state,m);
+  next.log.push(text);
+  next.points[next.turn]+=CONFIG.POINTS_PER_TURN;
+  next.turn=1-next.turn;
+  if(!hasAnyLegal(next)) next.winner=1-next.turn;  // 相手に指せる手がない=詰み
+  state=next; sel=null; upMode=false;
+  render();
+  if(state.winner!==null){ $('endText').textContent=`${PLAYER[state.winner]}の勝ち！`; $('endModal').classList.add('open'); }
+}
+
+function doMove(x,y,tx,ty){
+  const p=state.board[y][x], base=`${MARK[p.owner]}${sq(tx,ty)}${pname(p)}`;
+  const m={kind:'move',fx:x,fy:y,tx,ty,promote:false};
+  if(canPromote(p,y,ty)){
+    if(mustPromote(p,ty)){ m.promote=true; return commit(m,base+'成'); }
+    pending={m,base}; $('promoModal').classList.add('open'); return;
+  }
+  commit(m,base);
+}
+
+function openUpgrade(x,y){
+  const p=state.board[y][x], opts=upgradeOptions(state,x,y);
+  $('upInfo').textContent=`${sq(x,y)}${pname(p)}(強化 ${p.extra.length}/${CONFIG.MAX_UPGRADES_PER_PIECE})。${PLAYER[p.owner]}から見た向きです。`;
+  let h='';
+  for(const dy of [-1,0,1])for(const dx of [-1,0,1]){
+    if(!dx&&!dy){ h+=`<div class="mid">${pieceHTML({...p,owner:0})}</div>`; continue; }
+    const k=dx+','+dy, ok=opts.some(d=>d[0]===dx&&d[1]===dy);
+    h+=ok?`<button class="new" data-dx="${dx}" data-dy="${dy}">${DIRNAME[k]}<br>+追加</button>`:`<button class="have" disabled>${canAlready(p,[dx,dy])?'動ける':'―'}</button>`;
+  }
+  $('upGrid').innerHTML=h;
+  $('upGrid').onclick=e=>{
+    const t=e.target.closest('button.new'); if(!t) return;
+    const dir=[+t.dataset.dx,+t.dataset.dy];
+    $('upModal').classList.remove('open');
+    commit({kind:'upgrade',x,y,dir},`${MARK[p.owner]}${sq(x,y)}${pname(p)} 強化(${DIRNAME[dir.join(',')]})`);
+  };
+  $('upModal').classList.add('open');
+}
+
+$('board').addEventListener('click',e=>{
+  const c=e.target.closest('.cell'); if(!c||state.winner!==null) return;
+  const x=+c.dataset.x, y=+c.dataset.y, p=state.board[y][x];
+  if(upMode){ if(p&&upgradeOptions(state,x,y).length) openUpgrade(x,y); return; }
+  if(sel){
+    const tg=sel.kind==='board'?legalTargets(state,sel.x,sel.y):legalDrops(state,sel.type);
+    if(tg.some(([a,b])=>a===x&&b===y)){
+      if(sel.kind==='board') return doMove(sel.x,sel.y,x,y);
+      return commit({kind:'drop',type:sel.type,tx:x,ty:y},`${MARK[state.turn]}${sq(x,y)}${NAME[sel.type]}打`);
+    }
+  }
+  sel=(p&&p.owner===state.turn)?{kind:'board',x,y}:null;
+  render();
+});
+['hand0','hand1'].forEach(id=>$(id).addEventListener('click',e=>{
+  const t=e.target.closest('.hp'); if(!t||state.winner!==null||upMode) return;
+  if(+t.dataset.o!==state.turn) return;
+  sel=(sel&&sel.kind==='hand'&&sel.type===t.dataset.t)?null:{kind:'hand',type:t.dataset.t};
+  render();
+}));
+$('promoYes').onclick=()=>{ $('promoModal').classList.remove('open'); pending.m.promote=true; commit(pending.m,pending.base+'成'); };
+$('promoNo').onclick=()=>{ $('promoModal').classList.remove('open'); commit(pending.m,pending.base+'不成'); };
+$('upBtn').onclick=()=>{ upMode=!upMode; sel=null; render(); };
+$('upCancel').onclick=()=>$('upModal').classList.remove('open');
+$('undoBtn').onclick=()=>{ if(!history.length) return; state=history.pop(); sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
+const reset=()=>{ state=initialState(); history=[]; sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
+$('resetBtn').onclick=reset; $('endReset').onclick=reset;
+$('endClose').onclick=()=>$('endModal').classList.remove('open');
+
+$('rules').innerHTML=[
+  '基本は普通の将棋と同じです(打ち歩詰め・千日手の判定は未実装)。',
+  `1手指すごとに ${CONFIG.POINTS_PER_TURN}pt。駒を取ると歩1・香桂2・銀金3・角飛5pt、強化済みの駒ならさらに強化1つにつき+${CONFIG.CAPTURE_BONUS_PER_UPGRADE}pt。`,
+  `${CONFIG.UPGRADE_COST}pt使って、自分の駒に「1マス動ける方向」を1つ足せます。強化すると、その手番は終わりです。`,
+  `1つの駒に足せるのは${CONFIG.MAX_UPGRADES_PER_PIECE}方向まで。王は強化できません。王手されている間も強化できません。`,
+  '強化した方向は駒の緑の点で表示されます。取られた駒は強化も成りも消えて、相手の持ち駒になります。',
+].map(t=>`<li>${t}</li>`).join('');
+
+render();
+}
+</script>
+</body>
+</html>
