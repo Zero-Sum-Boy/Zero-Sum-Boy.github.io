@@ -6,53 +6,56 @@
 <title>強化将棋 | ゼロサム工房</title>
 <meta name="description" content="ポイントを貯めて駒に新しい動きを足していく、独自ルールの二人対戦将棋。ブラウザですぐ遊べます。">
 <style>
-/* 2000年代の個人フリゲサイト風(トップページとそろえる) */
-:root{color-scheme:light;--navy:#1a3a7a;--red:#e00000;--frame:#6b8fd6;--paper:#ffffff;--back:#dfe9ff}
+/* 工房トップとそろえた、手作り感を残したすっきりデザイン */
+:root{color-scheme:light;--ink:#1f2430;--sub:#5c6475;--line:#e3e7ef;--navy:#22336b;--blue:#2f55d4;--yellow:#ffd23f;--red:#e5484d;--bg:#f3f5f9}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;padding:16px;color:#222;font:14px/1.7 "ＭＳ Ｐゴシック","MS PGothic","Osaka","Hiragino Kaku Gothic ProN",sans-serif;
-  background-color:var(--back);
-  background-image:linear-gradient(45deg,#cddcff 25%,transparent 25%,transparent 75%,#cddcff 75%),linear-gradient(45deg,#cddcff 25%,transparent 25%,transparent 75%,#cddcff 75%);
-  background-size:24px 24px;background-position:0 0,12px 12px}
-a{color:#0000ee}a:visited{color:#551a8b}a:hover{color:var(--red);background:#ffff99}
-.page{max-width:760px;margin:0 auto;background:var(--paper);border:3px double var(--navy);box-shadow:4px 4px 0 #9fb4e6}
-.title{background:var(--navy);color:#fff;text-align:center;padding:14px 10px 10px;border-bottom:3px double #fff}
-.title h1{margin:0;font-size:28px;letter-spacing:.15em;text-shadow:2px 2px 0 #000}
-.title p{margin:4px 0 0;font-size:12px;color:#cfe0ff}
-.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px;background:#eef3ff;border-bottom:1px dotted var(--frame)}
-.menu a{display:inline-block;padding:3px 14px;background:#d4d0c8;color:#000;text-decoration:none;border:2px outset #f4f2ee;font-size:13px}
-.menu a:hover{background:#ffff99}
-.in{padding:14px 18px}
-h2{font-size:15px;margin:18px 0 10px;padding:3px 8px;color:#fff;background:linear-gradient(90deg,var(--navy),#6b8fd6 70%,transparent);border-left:6px solid #ffe14d}
-h2::before{content:"■ "}
-.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-.fig{border:2px inset #ccc;padding:6px;background:#f6f6f6}
-.fig svg{display:block;width:100%;height:auto}
-.fig small{display:block;color:#555;margin-top:4px}
-.playbtn{display:block;text-align:center;margin:14px auto 4px;max-width:320px;padding:10px;font-size:18px;font-weight:bold;color:#000;text-decoration:none;background:#ffe14d;border:3px outset #fff3a8}
-.playbtn:hover{background:#fff176;color:#000}
-.playbtn:active{border-style:inset}
-.playbtn .new{color:var(--red);font-size:12px;margin-left:6px}
-@media(prefers-reduced-motion:no-preference){.new{animation:blink 1s steps(1) infinite}@keyframes blink{50%{visibility:hidden}}}
-.tags{font-size:12px;color:#555}
-.steps{margin:0;padding-left:1.6em}
-.steps li{margin-bottom:6px}
-.steps b{color:var(--navy)}
-.hist{margin:0;padding:0;list-style:none;border:1px solid #ccc;background:#fffff0}
-.hist li{padding:4px 8px;border-bottom:1px dotted #ccc}
-.hist time{color:var(--navy);font-weight:bold;margin-right:8px}
-.notes{font-size:12px;color:#555}
-footer{text-align:center;font-size:12px;padding:10px;background:#eef3ff;border-top:3px double var(--navy)}
-footer a{margin:0 4px}
-@media(max-width:600px){body{padding:6px}.intro{grid-template-columns:minmax(0,1fr)}.title h1{font-size:22px}}
+body{margin:0;padding:24px 16px;color:var(--ink);font:15px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  background:var(--bg) radial-gradient(#d6dcea 1px,transparent 1px) 0 0/18px 18px}
+a{color:var(--blue);text-underline-offset:3px}
+a:hover{color:var(--navy)}
+a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;border-radius:4px}
+.page{max-width:760px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(30,45,90,.08);overflow:hidden}
+.title{background:var(--navy);color:#fff;text-align:center;padding:30px 16px 24px}
+.title h1{margin:0;font-size:30px;font-weight:800;letter-spacing:.12em}
+.title p{margin:6px 0 0;font-size:13px;color:#c8d2f0;letter-spacing:.05em}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+.menu a{padding:5px 16px;border-radius:99px;background:#eef1f8;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.menu a:hover{background:var(--navy);color:#fff}
+.in{padding:8px 28px 28px}
+h2{font-size:18px;margin:30px 0 12px;padding-left:12px;border-left:5px solid var(--yellow);line-height:1.4}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.intro p{margin:0 0 10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;padding:0 9px;border-radius:99px;background:#eef1f8;color:var(--sub)}
+.fig{margin:30px 0 0}
+.fig svg{display:block;width:100%;height:auto;border-radius:12px}
+.fig figcaption{font-size:12px;color:var(--sub);margin-top:6px}
+.playbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:24px auto 0;max-width:340px;min-height:54px;border-radius:99px;background:var(--yellow);color:var(--ink);font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #e0b000;transition:transform .1s,box-shadow .1s}
+.playbtn:hover{color:var(--ink);background:#ffc400}
+.playbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0b000}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:1.7}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.steps li::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.steps b{display:block}
+.steps span{color:var(--sub);font-size:14px}
+.hist{margin:0;padding:0;list-style:none}
+.hist li{display:flex;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.hist time{color:var(--navy);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.notes{font-size:12px;color:var(--sub);margin-top:14px}
+footer{text-align:center;font-size:12px;color:var(--sub);padding:18px;background:#f7f8fb;border-top:1px solid var(--line)}
+footer a{color:var(--sub);margin:0 4px}
+@media(prefers-reduced-motion:reduce){.playbtn{transition:none}}
+@media(max-width:600px){body{padding:10px}.in{padding:4px 16px 22px}.intro{grid-template-columns:minmax(0,1fr)}.fig{margin-top:6px}.title h1{font-size:24px}}
 </style>
 </head>
 <body>
 <div class="page">
 
-<div class="title">
+<header class="title">
   <h1>強化将棋</h1>
-  <p>～ 駒を、育てる将棋。～</p>
-</div>
+  <p>駒を、育てる将棋。</p>
+</header>
 <nav class="menu"><a href="../../index.html">工房トップ</a><a href="play.html">遊ぶ</a><a href="#how">遊び方</a><a href="#news">更新履歴</a></nav>
 
 <div class="in">
@@ -61,49 +64,49 @@ footer a{margin:0 4px}
       <h2>どんなゲーム？</h2>
       <p>指すたびにポイントが貯まり、自分の駒に新しい動きを足せる将棋です。桂馬が後ろに下がったり、歩が横に動いたり。毎局ちがう形になります。</p>
       <p>1台のパソコンやスマホを2人で交代しながら遊ぶ、二人対戦のゲームです。</p>
-      <p class="tags">[登録不要] [無料] [スマホOK] [1台で二人対戦]</p>
+      <div class="tags"><span>登録不要</span><span>無料</span><span>スマホOK</span><span>1台で二人対戦</span></div>
     </div>
-    <div class="fig">
+    <figure class="fig">
       <svg viewBox="0 0 300 300" role="img" aria-label="桂馬の動き。元の動きは前方2か所へのジャンプ、強化で後ろ1マスの動きを追加">
-        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f2430"/></marker>
         <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#16803c"/></marker></defs>
-        <rect x="0" y="0" width="300" height="300" fill="#e2b86a"/>
-        <g stroke="#5a3f17" stroke-width="1.5"><path d="M0 60H300M0 120H300M0 180H300M0 240H300M60 0V300M120 0V300M180 0V300M240 0V300"/></g>
-        <rect x="60" y="0" width="60" height="60" fill="#000" opacity=".15"/>
-        <rect x="180" y="0" width="60" height="60" fill="#000" opacity=".15"/>
-        <rect x="120" y="180" width="60" height="60" fill="#16803c" opacity=".35"/>
-        <path d="M150 122 L96 58" stroke="#000" stroke-width="4" fill="none" marker-end="url(#ah)"/>
-        <path d="M150 122 L204 58" stroke="#000" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+        <rect x="0" y="0" width="300" height="300" fill="#e8c27a"/>
+        <g stroke="#7a5a26" stroke-width="1.3"><path d="M0 60H300M0 120H300M0 180H300M0 240H300M60 0V300M120 0V300M180 0V300M240 0V300"/></g>
+        <rect x="60" y="0" width="60" height="60" fill="#1f2430" opacity=".12"/>
+        <rect x="180" y="0" width="60" height="60" fill="#1f2430" opacity=".12"/>
+        <rect x="120" y="180" width="60" height="60" fill="#16803c" opacity=".3"/>
+        <path d="M150 122 L96 58" stroke="#1f2430" stroke-width="4" fill="none" marker-end="url(#ah)"/>
+        <path d="M150 122 L204 58" stroke="#1f2430" stroke-width="4" fill="none" marker-end="url(#ah)"/>
         <path d="M150 178 L150 222" stroke="#16803c" stroke-width="5" fill="none" marker-end="url(#ag)"/>
         <g transform="translate(150 150)">
-          <path d="M0-27L19-19L25 27H-25L-19-19Z" fill="#f6e3b4" stroke="#000" stroke-width="2"/>
-          <text y="11" text-anchor="middle" font-weight="bold" font-size="28">桂</text>
+          <path d="M0-27L19-19L25 27H-25L-19-19Z" fill="#fbecc4" stroke="#b08a48" stroke-width="1.5"/>
+          <text y="11" text-anchor="middle" font-weight="bold" font-size="28" fill="#1f2430">桂</text>
           <circle cx="0" cy="22" r="4" fill="#16803c" stroke="#fff" stroke-width="1.5"/>
         </g>
         <text x="96" y="290" font-size="15" font-weight="bold" fill="#0d5527">＋強化：後ろ</text>
       </svg>
-      <small>黒の矢印＝桂馬の元の動き／緑の矢印＝ポイントで足した動き。足した方向は駒の緑の点で分かります。</small>
-    </div>
+      <figcaption>黒の矢印が桂馬の元の動き、緑の矢印がポイントで足した動き。足した方向は駒の緑の点で分かります。</figcaption>
+    </figure>
   </div>
 
-  <a class="playbtn" href="play.html">≫ ブラウザで遊ぶ ≪<span class="new">NEW!</span></a>
+  <a class="playbtn" href="play.html">ブラウザで遊ぶ <span class="badge">NEW</span></a>
 
   <h2 id="how">遊び方</h2>
   <ol class="steps">
-    <li><b>普通に指す</b>：ルールは基本的に普通の将棋と同じ。王を詰ませたほうの勝ちです。</li>
-    <li><b>ポイントを貯める</b>：1手指すごとに1pt。駒を取ると、歩1〜飛角5ptをもらえます。</li>
-    <li><b>駒を強化する</b>：3ptで、自分の駒に「1マス動ける方向」を1つ追加。強化にも1手を使うので、使いどころが勝負を分けます。</li>
+    <li><div><b>普通に指す</b><span>ルールは基本的に普通の将棋と同じ。王を詰ませたほうの勝ちです。</span></div></li>
+    <li><div><b>ポイントを貯める</b><span>1手指すごとに1pt。駒を取ると、歩1〜飛角5ptをもらえます。</span></div></li>
+    <li><div><b>駒を強化する</b><span>3ptで、自分の駒に「1マス動ける方向」を1つ追加。強化にも1手を使うので、使いどころが勝負を分けます。</span></div></li>
   </ol>
 
   <h2 id="news">更新履歴</h2>
   <ul class="hist">
-    <li><time datetime="2026-11-25">2026.11.25</time>v0.1 公開。二人対戦、駒の強化、待った、棋譜表示。</li>
+    <li><time datetime="2026-11-25">2026.11.25</time><span>v0.1 公開。二人対戦、駒の強化、待った、棋譜表示。</span></li>
   </ul>
-  <p class="notes">※ 遊んだ感想を募集しています(感想フォームは準備中です)。</p>
+  <p class="notes">遊んだ感想を募集しています(感想フォームは準備中です)。</p>
 </div>
 
 <footer>
-  <a href="../../index.html">工房トップへ戻る</a>｜<a href="play.html">遊ぶ</a><br>
+  <a href="../../index.html">工房トップへ戻る</a>·<a href="play.html">遊ぶ</a><br>
   © ゼロサム工房
 </footer>
 </div>
