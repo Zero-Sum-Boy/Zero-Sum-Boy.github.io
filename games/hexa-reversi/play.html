@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ヘキサリバーシ</title>
+<style>
+/* 工房・ファーム将棋とそろえたデザイン。盤は緑、石は黒と白
+   LAYOUT: 左に六角形の盤、右に操作パネル(狭い画面では下) */
+:root{color-scheme:light;
+  --bg:#f3f5f9;--ink:#1f2430;--sub:#5c6475;--navy:#22336b;--yellow:#ffd23f;
+  --felt:#1f8a4c;--felt2:#177a41;--edge:#0f5a2f;--black:#1b1e26;--white:#fbfbf8;
+  --last:#ffd23f;--panel:#ffffff;--rule:#e3e7ef}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:15px/1.7 "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow-x:clip;
+  background:var(--bg) radial-gradient(#d6dcea 1px,transparent 1px) 0 0/18px 18px}
+a{color:#2f55d4}
+header{background:var(--navy);color:#fff;padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
+header a{color:var(--yellow);font-size:13px;width:100%;text-decoration:none}
+header a:hover{text-decoration:underline}
+h1{font-size:24px;font-weight:800;line-height:1.3;letter-spacing:.1em;margin:0}
+header p{margin:0;color:#c8d2f0;font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,600px) minmax(0,320px);gap:20px;padding:14px max(4vw,14px) 40px;justify-content:center;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,600px)}}
+.boardwrap{background:#174f30;padding:clamp(6px,2vw,14px);border-radius:18px;box-shadow:0 10px 24px rgba(10,50,25,.3)}
+#board{display:block;width:100%;height:auto;user-select:none;-webkit-tap-highlight-color:transparent}
+#board .hex{fill:var(--felt);stroke:var(--edge);stroke-width:1.4}
+#board .cell.ok{cursor:pointer}
+#board .cell.ok:hover .hex{fill:#28a05a}
+#board .cell.last .hex{fill:#2f9c5c;stroke:var(--last);stroke-width:2.4}
+#board .dot{fill:rgba(0,0,0,.35);pointer-events:none}
+#board .dot.w{fill:rgba(255,255,255,.6)}
+#board .st{pointer-events:none;transform-box:fill-box;transform-origin:center}
+#board .st.b{fill:var(--black);stroke:#000;stroke-width:.8}
+#board .st.w{fill:var(--white);stroke:#9aa1ad;stroke-width:.8}
+#board .lbl{fill:#bfe5cc;font:700 9px "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  #board .st.fl{animation:flip .32s ease-out}
+  #board .st.put{animation:put .18s ease-out}
+}
+@keyframes flip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+@keyframes put{0%{transform:scale(.4)}100%{transform:scale(1)}}
+.side{display:grid;gap:14px}
+.card{background:var(--panel);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(30,45,90,.08)}
+.status{font-weight:800;font-size:19px;line-height:1.3;color:var(--navy)}
+.pts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pts div{border:1px solid var(--rule);border-radius:12px;padding:6px 12px;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:8px}
+.pts div.now{border-color:var(--yellow);background:#fffbe8;box-shadow:inset 0 0 0 1px var(--yellow)}
+.pts i{width:22px;height:22px;border-radius:50%;flex:none}
+.pts .k i{background:var(--black)}
+.pts .s i{background:var(--white);border:1px solid #9aa1ad}
+.pts strong{margin-left:auto;font-size:26px;line-height:1.15;color:var(--ink);font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button.b{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--rule);background:#eef1f8;color:var(--ink);font:700 14px "Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;cursor:pointer}
+button.b:hover:not(:disabled){background:#e1e6f2}
+button.b.main{background:var(--yellow);border-color:var(--yellow)}
+button.b.main:hover:not(:disabled){background:#ffc400}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid #2858c8;outline-offset:2px}
+.hint{font-size:14px;color:var(--sub);margin:10px 0 0}
+.log{max-height:220px;overflow-y:auto;font-size:14px;margin:6px 0 0;padding-left:2.2em;columns:2}
+.log li{padding:1px 0}
+.card>strong,details summary{color:var(--navy);font-weight:800}
+details summary{cursor:pointer}
+details ul{padding-left:1.2em;margin:8px 0 0;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(20,28,50,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.box{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:22px;width:min(360px,100%);text-align:center}
+.box h2{font-size:19px;font-weight:800;line-height:1.3;margin:0 0 8px;color:var(--navy)}
+.online{font-size:13px;color:var(--sub);background:#eef1f8;border-radius:10px;padding:6px 10px;margin-bottom:10px}
+.online b{color:var(--ink)}
+button.b.sub{margin-top:12px;min-height:36px;font-size:13px;background:none}
+button.b.wide{width:100%}
+.box.mode{width:min(400px,100%);text-align:left}
+.box.mode h2{text-align:center}
+.box.mode h3{font-size:16px;margin:0 0 4px;color:var(--navy)}
+.box.mode hr{border:0;border-top:1px solid var(--rule);margin:16px 0}
+.join{display:flex;gap:8px;margin-top:10px}
+.join input{flex:1;min-height:44px;border:1px solid #c3c9d6;border-radius:99px;padding:0 16px;font:inherit;font-size:16px}
+.join input:focus{outline:3px solid var(--yellow);outline-offset:1px}
+.msg{font-size:14px;color:#c2361f;margin:8px 0 0;min-height:1.4em}
+</style>
+</head>
+<body>
+<header><a href="index.html">← ヘキサリバーシのページへ戻る</a><h1>ヘキサリバーシ</h1><p>六角形の盤で、6方向にはさむリバーシ</p></header>
+<main>
+  <section>
+    <div class="boardwrap"><svg id="board" role="group" aria-label="リバーシの盤"></svg></div>
+  </section>
+  <aside class="side">
+    <div class="card">
+      <div class="online" id="onlineInfo" hidden>オンライン対戦　合言葉「<b id="onlineWord"></b>」<br><span id="onlineSide"></span></div>
+      <div class="status" id="status"></div>
+      <div class="pts"><div class="k" id="pt0"><i></i>黒<strong>0</strong></div><div class="s" id="pt1"><i></i>白<strong>0</strong></div></div>
+      <div class="btns">
+        <button class="b" id="undoBtn">待った</button>
+        <button class="b" id="resetBtn">最初から</button>
+        <button class="b" id="resignBtn" hidden>投了する</button>
+      </div>
+      <p class="hint" id="hint"></p>
+      <button class="b sub" id="modeBtn">遊び方を変える</button>
+    </div>
+    <div class="card">
+      <details open><summary>ルール</summary><ul id="rules"></ul></details>
+    </div>
+    <div class="card"><strong>棋譜</strong><ol class="log" id="log"></ol></div>
+  </aside>
+</main>
+
+<div class="modal" id="endModal"><div class="box"><h2 id="endText"></h2><p class="hint" id="endScore"></p>
+  <div class="btns" style="justify-content:center"><button class="b main" id="endReset">もう一度</button><button class="b" id="endClose">盤面を見る</button></div></div></div>
+
+<div class="modal open" id="modeModal"><div class="box mode">
+  <h2>遊び方を選ぶ</h2>
+  <button class="b main wide" id="modeLocal">この端末で二人で遊ぶ</button>
+  <p class="hint">1台のパソコンやスマホを、交代で使って対戦します。</p>
+  <hr>
+  <h3>オンラインで対戦</h3>
+  <div id="onlineArea">
+    <p class="hint">相手と同じ合言葉を入れると、別々の端末で対戦できます。ほかの人とかぶらないよう、4文字以上がおすすめです。</p>
+    <form id="joinForm" class="join"><input id="word" maxlength="20" placeholder="合言葉(例:いちご大福)" autocomplete="off" aria-label="合言葉"><button class="b main" id="joinBtn">入る</button></form>
+    <p class="msg" id="joinMsg" role="status"></p>
+  </div>
+  <p class="hint" id="onlineOff" hidden>オンライン対戦は準備中です。</p>
+</div></div>
+
+<script>
+{
+/* =========================================================
+   ① 設定(ここを変えるだけで調整できる)
+   ========================================================= */
+const CONFIG = {
+  SIZE: 6,                      // 盤の一辺のマス数(6なら全91マス)
+  SHOW_MOVES: true,             // 置ける場所に点を出すか
+
+  // ---- オンライン対戦 ----
+  ONLINE_DB_URL: 'https://zerosum-kobo-default-rtdb.asia-southeast1.firebasedatabase.app', // Firebase Realtime Database の URL(空のときはオンライン対戦を出さない)
+  ONLINE_ROOM_EXPIRE_HOURS: 24, // この時間動きがない部屋は空き部屋とみなし、同じ合言葉で使い直せる
+  ONLINE_WORD_MAX: 20,          // 合言葉の最大文字数
+};
+
+/* =========================================================
+   ② 盤の形
+   六角形のマスを「斜めの座標」(q, r) で表す。中央が (0,0)。
+   q+r も含めて3つの軸を考えると、中央からの距離が SIZE-1 以内のマスが盤になる。
+   となりのマスは必ずこの6方向のどれかにある。
+   ========================================================= */
+const N = CONFIG.SIZE;
+const CELLS = [];            // マスの一覧(番号でアクセスする)
+const AT = new Map();        // "q,r" → マス番号
+for(let r=-(N-1); r<=N-1; r++){
+  const q0=Math.max(-(N-1),-(N-1)-r), q1=Math.min(N-1,N-1-r);
+  for(let q=q0; q<=q1; q++){ AT.set(q+','+r, CELLS.length); CELLS.push({q, r, row:r+N-1, col:q-q0+1}); }
+}
+// 時計回りに並べた6方向(となり合う方向どうしは、マスとしてもとなり合う)
+const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const at = (q,r) => AT.has(q+','+r) ? AT.get(q+','+r) : -1;
+const ROWNAME = 'abcdefghijklmnopqrstuvwxyz';
+const cellName = i => ROWNAME[CELLS[i].row] + CELLS[i].col;   // 棋譜の名前(段の文字+左から何番目か)
+const COLOR = ['黒','白'], MARK = ['●','○'];
+
+/* =========================================================
+   ③ ルールエンジン(画面と切り離して、盤面データだけを扱う)
+   盤面は CELLS と同じ並びの配列。0=黒 / 1=白 / null=空き
+   ========================================================= */
+const clone = o => JSON.parse(JSON.stringify(o));
+
+// 最初の配置:中央は空けて、まわりの6マスに黒白を交互に置く
+function initialState(){
+  const b = Array(CELLS.length).fill(null);
+  DIRS.forEach(([dq,dr],k) => { b[at(dq,dr)] = k%2; });
+  return {board:b, turn:0, last:null, flipped:[], passed:null, over:false, winner:null, log:[]};
+}
+
+// マス i に me が置いたとき、ひっくり返る石の一覧(置けないなら空)
+function flipsOf(board,i,me){
+  if(board[i]!==null) return [];
+  const {q,r}=CELLS[i], out=[];
+  for(const [dq,dr] of DIRS){
+    const line=[];
+    let k=1, j=at(q+dq,r+dr);
+    while(j>=0 && board[j]===1-me){ line.push(j); k++; j=at(q+dq*k,r+dr*k); }
+    if(line.length && j>=0 && board[j]===me) out.push(...line);  // 相手の石の先に自分の石があれば、はさめる
+  }
+  return out;
+}
+function legalMoves(board,me){
+  const out=[];
+  for(let i=0;i<CELLS.length;i++) if(flipsOf(board,i,me).length) out.push(i);
+  return out;
+}
+function count(board){
+  const c=[0,0];
+  for(const v of board) if(v!==null) c[v]++;
+  return c;
+}
+
+// 1手置いた「次の状態」を返す(パスと終局の判定まで)
+function advance(state,i){
+  const s=clone(state), me=s.turn, fl=flipsOf(s.board,i,me);
+  s.board[i]=me; for(const j of fl) s.board[j]=me;
+  s.last=i; s.flipped=fl; s.passed=null;
+  s.log.push(`${MARK[me]}${cellName(i)}`);
+  const op=1-me;
+  if(legalMoves(s.board,op).length) s.turn=op;
+  else if(legalMoves(s.board,me).length){ s.passed=op; s.log.push(`${MARK[op]}パス`); }  // 相手は置けないのでパス。続けて自分の番
+  else{
+    s.over=true;
+    const c=count(s.board);
+    s.winner=c[0]>c[1]?0:c[1]>c[0]?1:'draw';
+  }
+  return s;
+}
+
+// その手が今の局面で置ける手か(オンラインで相手から届いた手を確かめるのに使う)
+function isLegalMove(s,i){
+  return !s.over && Number.isInteger(i) && i>=0 && i<CELLS.length && flipsOf(s.board,i,s.turn).length>0;
+}
+
+/* =========================================================
+   ④ 画面と操作
+   ========================================================= */
+let state=initialState(), history=[], animated=-1;
+let online=null; // オンライン対戦中だけ中身が入る(下の「オンライン対戦」を参照)
+const $=id=>document.getElementById(id);
+
+// 盤の絵(SVG)の寸法。とがった頂点が上下に来る六角形を並べる
+const S=20, W=Math.sqrt(3)*S;
+const px=c=>W*(c.q+c.r/2), py=c=>1.5*S*c.r;
+const hexPts=(x,y)=>[30,90,150,210,270,330].map(a=>{const t=a*Math.PI/180; return `${(x+S*Math.cos(t)).toFixed(2)},${(y+S*Math.sin(t)).toFixed(2)}`;}).join(' ');
+{
+  const xs=CELLS.map(px), ys=CELLS.map(py);
+  const minX=Math.min(...xs)-W*1.5, maxX=Math.max(...xs)+W*.6, minY=Math.min(...ys)-S*1.1, maxY=Math.max(...ys)+S*1.1;
+  $('board').setAttribute('viewBox',`${minX.toFixed(1)} ${minY.toFixed(1)} ${(maxX-minX).toFixed(1)} ${(maxY-minY).toFixed(1)}`);
+}
+
+// この画面の人が今、石を置いてよいか
+function canAct(){
+  if(state.over) return false;
+  if(!online) return true;
+  return !!online.game&&!online.busy&&state.turn===online.myColor;
+}
+
+function render(){
+  const b=state.board, act=canAct();
+  const moves=act?legalMoves(b,state.turn):[];
+  const anim=state.log.length!==animated; animated=state.log.length; // 同じ局面を描き直すときは動かさない
+  let h='';
+  for(let r=0;r<2*N-1;r++){ // 段の名前(左端)
+    const c=CELLS.find(c=>c.row===r);
+    h+=`<text class="lbl" x="${(px(c)-W*1.05).toFixed(1)}" y="${py(c).toFixed(1)}">${ROWNAME[r]}</text>`;
+  }
+  CELLS.forEach((c,i)=>{
+    const x=px(c), y=py(c), v=b[i], ok=moves.includes(i);
+    const cls=['cell']; if(ok) cls.push('ok'); if(state.last===i) cls.push('last');
+    let inner=`<polygon class="hex" points="${hexPts(x,y)}"/>`;
+    if(v!==null){
+      const a=anim?(state.last===i?' put':state.flipped.includes(i)?' fl':''):'';
+      inner+=`<circle class="st ${v===0?'b':'w'}${a}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(S*.74).toFixed(2)}"/>`;
+    }else if(ok&&CONFIG.SHOW_MOVES){
+      inner+=`<circle class="dot${state.turn===1?' w':''}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(S*.2).toFixed(2)}"/>`;
+    }
+    const label=`${cellName(i)} ${v===null?(ok?'置ける':'空き'):COLOR[v]}`;
+    h+=`<g class="${cls.join(' ')}" data-i="${i}"${ok?' role="button" tabindex="0"':''} aria-label="${label}">${inner}</g>`;
+  });
+  $('board').innerHTML=h;
+
+  const waiting=!!online&&!online.game, c=count(b);
+  for(const o of [0,1]){
+    $('pt'+o).classList.toggle('now',state.turn===o&&!state.over&&!waiting);
+    $('pt'+o).querySelector('strong').textContent=c[o];
+  }
+  const you=online&&!waiting?(state.turn===online.myColor?'(あなた)':'(相手)'):'';
+  $('status').textContent=waiting?'相手を待っています…'
+    :state.over?(state.winner==='draw'?'引き分け':`${COLOR[state.winner]}の勝ち${state.resigned?'(投了)':''}`)
+    :`${MARK[state.turn]}${COLOR[state.turn]}の番${you}`;
+  $('undoBtn').hidden=!!online; $('resetBtn').hidden=!!online;
+  $('undoBtn').disabled=!history.length;
+  $('resignBtn').hidden=!online||waiting||state.over;
+  $('modeBtn').textContent=online?'退出する':'遊び方を変える';
+  $('onlineInfo').hidden=!online;
+  if(online){
+    $('onlineWord').textContent=online.word;
+    $('onlineSide').textContent=waiting?'相手が同じ合言葉で入るのを待っています。':`あなたは ${MARK[online.myColor]}${COLOR[online.myColor]} です。`;
+  }
+  const pass=state.passed!==null&&!state.over?`${COLOR[state.passed]}は置ける場所がないので、パスしました。`:'';
+  $('hint').textContent=online&&online.net?online.net
+    :waiting?'相手に合言葉を伝えてください。相手が入ると、黒(先手)と白を抽選して対戦が始まります。'
+    :state.over?'':
+    (pass?pass+' ':'')+(online&&state.turn!==online.myColor?'相手が考えています…':'点の出ているマスに置けます。');
+  $('log').innerHTML=state.log.map(l=>`<li>${l}</li>`).join('');
+  $('log').scrollTop=1e5;
+}
+
+// 自分の手を置く。オンラインのときは相手にも送る
+function play(i){
+  if(online) return sendMove(i);
+  history.push(state);
+  state=advance(state,i);
+  render();
+  if(state.over) showEnd();
+}
+
+function showEnd(){
+  const c=count(state.board);
+  let text=state.winner==='draw'?'引き分け':`${COLOR[state.winner]}の勝ち！`;
+  if(online&&state.winner!=='draw') text=state.winner===online.myColor?'あなたの勝ち！':'あなたの負け…';
+  if(state.resigned) text+='(投了)';
+  $('endText').textContent=text;
+  $('endScore').textContent=`黒 ${c[0]} − ${c[1]} 白`;
+  $('endReset').textContent=online?'もう一局':'もう一度';
+  $('endReset').disabled=false;
+  $('endModal').classList.add('open');
+}
+
+const tryCell=e=>{
+  const g=e.target.closest('.cell'); if(!g||!canAct()) return;
+  const i=+g.dataset.i;
+  if(flipsOf(state.board,i,state.turn).length) play(i);
+};
+$('board').addEventListener('click',tryCell);
+$('board').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tryCell(e); } });
+$('undoBtn').onclick=()=>{ if(online||!history.length) return; state=history.pop(); $('endModal').classList.remove('open'); render(); };
+const reset=()=>{ state=initialState(); history=[]; $('endModal').classList.remove('open'); render(); };
+$('resetBtn').onclick=reset;
+$('endReset').onclick=()=>online?requestRematch():reset();
+$('endClose').onclick=()=>$('endModal').classList.remove('open');
+
+/* ---------------------------------------------------------
+   遊び方を選ぶ画面
+   --------------------------------------------------------- */
+function openMode(message=''){
+  $('joinMsg').textContent=message;
+  $('word').value=loadWord();
+  $('modeModal').classList.add('open');
+}
+$('modeLocal').onclick=()=>$('modeModal').classList.remove('open');
+$('modeBtn').onclick=()=>{
+  if(online){
+    if(online.game&&!state.over&&!confirm('退出しますか？\n同じ端末で同じ合言葉を入れれば、続きから打てます。')) return;
+    leaveOnline();
+  }
+  openMode();
+};
+$('joinForm').onsubmit=async e=>{
+  e.preventDefault();
+  const word=normWord($('word').value);
+  if(!word) return void($('joinMsg').textContent='合言葉を入れてください。');
+  if(word.length>CONFIG.ONLINE_WORD_MAX) return void($('joinMsg').textContent=`合言葉は${CONFIG.ONLINE_WORD_MAX}文字までです。`);
+  $('joinMsg').textContent='つないでいます…';
+  $('joinBtn').disabled=true;
+  try{
+    const r=await findSeat(word);
+    if(r.error) return void($('joinMsg').textContent=r.error);
+    saveWord(word);
+    $('modeModal').classList.remove('open');
+    startOnline(word,r.key,r.seat);
+  }catch(err){
+    $('joinMsg').textContent='つなげませんでした。通信の状態を確かめて、もう一度試してください。';
+  }finally{
+    $('joinBtn').disabled=false;
+  }
+};
+
+/* ---------------------------------------------------------
+   オンライン対戦(しくみはファーム将棋と同じ)
+   Firebase Realtime Database に「部屋」を作り、置いたマスの番号の一覧を保存する。
+   2人の画面はその一覧を最初から再生して、同じ盤面を作る(盤面そのものは送らない)。
+   パスは盤面から自動で決まるので、送るのは石を置いた手だけ。
+   ライブラリは使わず、fetch(読み書き)と EventSource(変化の受け取り)だけで通信する。
+
+   部屋のデータ: hexrooms/<合言葉から作ったキー>  (ファーム将棋の部屋とは別の場所)
+     word: 合言葉 / updatedAt: 最後に動いた時刻
+     players: { a: 部屋を作った人のID, b: あとから入った人のID }
+     game: { n: 何局目か, sente: 'a'か'b'(黒の人), moves: {0:マス番号,1:マス番号,...}, result: {by:投了した人} }
+     rematch: { a: もう一局を押した局の番号, b: 同じ }
+   --------------------------------------------------------- */
+const ROOMS='hexrooms';
+const DB=CONFIG.ONLINE_DB_URL.replace(/\/+$/,'');
+const NOW={'.sv':'timestamp'}; // 「サーバーの今の時刻を入れて」という印
+const store={
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+};
+const hex=bytes=>[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+// このブラウザの見えないID。入り直したときに、自分の席に戻るために使う
+const PID=store.get('hexa-reversi-player')||(()=>{ const v=hex(crypto.getRandomValues(new Uint8Array(12))); store.set('hexa-reversi-player',v); return v; })();
+const loadWord=()=>store.get('hexa-reversi-word')||'';
+const saveWord=w=>store.set('hexa-reversi-word',w);
+const normWord=w=>w.normalize('NFKC').trim();          // 全角・半角の違いをそろえる
+const roomKey=w=>'w'+hex(new TextEncoder().encode(w)); // どんな文字でも安全なキーにする
+const newGame=n=>({n,sente:Math.random()<.5?'a':'b'}); // 黒(先手)はランダム
+
+async function api(method,path,body){
+  const opt={method};
+  if(body!==undefined){ opt.headers={'Content-Type':'application/json'}; opt.body=JSON.stringify(body); }
+  const res=await fetch(`${DB}/${path}.json`,opt);
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// 合言葉の部屋で自分の席を決める。ほぼ同時に誰かが入った場合に備えて、書いたあと読み直して確かめる
+async function findSeat(word){
+  const key=roomKey(word);
+  for(let i=0;i<3;i++){
+    const r=await api('GET',`${ROOMS}/${key}`);
+    const stale=!r||!r.players||Date.now()-(r.updatedAt||0)>CONFIG.ONLINE_ROOM_EXPIRE_HOURS*3600e3;
+    let seat;
+    try{
+      if(stale){ await api('PUT',`${ROOMS}/${key}`,{word,updatedAt:NOW,players:{a:PID}}); seat='a'; }
+      else if(r.players.a===PID) seat='a';
+      else if(r.players.b===PID) seat='b';
+      else if(!r.players.b){ await api('PATCH',`${ROOMS}/${key}`,{'players/b':PID,game:newGame(1),updatedAt:NOW}); seat='b'; }
+      else return {error:'この合言葉の部屋は、もう2人で対戦中です。別の言葉にしてください。'};
+    }catch(e){ continue; } // 先に誰かが入った。読み直してやり直す
+    const p=await api('GET',`${ROOMS}/${key}/players`);
+    if(p&&p[seat]===PID) return {key,seat};
+  }
+  return {error:'混み合っています。少し待ってから、もう一度試してください。'};
+}
+
+function startOnline(word,key,seat){
+  online={word,key,seat,room:null,game:null,myColor:0,n:0,count:0,busy:false,sent:-1,net:'',endShown:0,starting:0};
+  state=initialState(); history=[];
+  const es=new EventSource(`${DB}/${ROOMS}/${key}.json`);
+  online.es=es;
+  const onData=e=>{
+    if(!online||online.es!==es) return;
+    const d=JSON.parse(e.data);
+    if(e.type==='patch') for(const k in d.data) setAt(d.path.replace(/\/$/,'')+'/'+k,d.data[k]);
+    else setAt(d.path,d.data);
+    online.net='';
+    sync();
+  };
+  es.addEventListener('put',onData);
+  es.addEventListener('patch',onData);
+  es.addEventListener('cancel',()=>{ if(online&&online.es===es){ online.net='接続できなくなりました。退出して入り直してください。'; render(); } });
+  es.onerror=()=>{ if(online&&online.es===es){ online.net='通信が途切れています。自動でつなぎ直しています…'; render(); } };
+  render();
+}
+
+// 届いた変化を、手元の部屋データに書き込む
+function setAt(path,data){
+  const keys=path.split('/').filter(Boolean);
+  if(!keys.length){ online.room=data; return; }
+  if(!online.room||typeof online.room!=='object') online.room={};
+  let o=online.room;
+  for(const k of keys.slice(0,-1)){ if(!o[k]||typeof o[k]!=='object') o[k]={}; o=o[k]; }
+  const last=keys[keys.length-1];
+  if(data===null) delete o[last]; else o[last]=data;
+}
+
+// 部屋データから盤面を作り直して、画面に反映する
+function sync(){
+  const r=online.room;
+  if(!r||!r.players||r.players[online.seat]!==PID){
+    leaveOnline(false);
+    return openMode('部屋がなくなりました(長い時間動きがなかったか、相手が部屋を閉じました)。');
+  }
+  const g=r.game||null;
+  online.game=g;
+  if(!g){ state=initialState(); render(); return; }
+  online.myColor=g.sente===online.seat?0:1;
+  const moves=[], mv=g.moves||{};
+  for(let i=0;mv[i]!==undefined;i++) moves.push(mv[i]);
+  let s=initialState();
+  for(const m of moves){
+    if(!isLegalMove(s,m)){ online.net='おかしな手を受け取ったため、そこで止めています。'; break; }
+    s=advance(s,m);
+  }
+  if(g.result&&(g.result.by==='a'||g.result.by==='b')&&!s.over){
+    const c=g.result.by===g.sente?0:1;
+    s.log.push(`${MARK[c]}投了`); s.over=true; s.winner=1-c; s.resigned=true;
+  }
+  online.count=moves.length; online.n=g.n;
+  if(online.busy&&moves.length>online.sent) online.busy=false;
+  state=s;
+  render();
+  if(!state.over){ $('endModal').classList.remove('open'); return; }
+  if(online.endShown!==g.n){ online.endShown=g.n; showEnd(); }
+  const rm=r.rematch||{};
+  if(rm[online.seat]===g.n){ $('endReset').textContent='相手を待っています…'; $('endReset').disabled=true; }
+  // 2人とも「もう一局」を押したら、部屋を作った人の画面が次の局を用意する
+  if(online.seat==='a'&&rm.a===g.n&&rm.b===g.n&&online.starting!==g.n){
+    online.starting=g.n;
+    api('PATCH',`${ROOMS}/${online.key}`,{game:newGame(g.n+1),rematch:null,updatedAt:NOW}).catch(()=>{ if(online) online.starting=0; });
+  }
+}
+
+async function sendMove(i){
+  const o=online;
+  o.busy=true; o.sent=o.count; render();
+  try{
+    await api('PATCH',`${ROOMS}/${o.key}`,{[`game/moves/${o.count}`]:i,updatedAt:NOW});
+  }catch(e){
+    if(online===o){ o.busy=false; o.net='手を送れませんでした。もう一度置いてください。'; render(); }
+  }
+}
+
+$('resignBtn').onclick=()=>{
+  if(!online||!online.game||state.over||!confirm('投了しますか？')) return;
+  const o=online;
+  api('PATCH',`${ROOMS}/${o.key}`,{'game/result':{by:o.seat},updatedAt:NOW})
+    .catch(()=>{ if(online===o){ o.net='投了を送れませんでした。もう一度押してください。'; render(); } });
+};
+
+function requestRematch(){
+  const o=online;
+  $('endReset').textContent='相手を待っています…'; $('endReset').disabled=true;
+  api('PATCH',`${ROOMS}/${o.key}`,{[`rematch/${o.seat}`]:o.n,updatedAt:NOW})
+    .catch(()=>{ $('endReset').textContent='もう一局'; $('endReset').disabled=false; });
+}
+
+function leaveOnline(closeRoom=true){
+  const o=online; online=null;
+  if(o){
+    o.es.close();
+    if(closeRoom&&!o.game&&o.seat==='a') api('DELETE',`${ROOMS}/${o.key}`).catch(()=>{}); // 誰も来ないうちに退出したら部屋を閉じる
+  }
+  state=initialState(); history=[];
+  $('endModal').classList.remove('open');
+  render();
+}
+
+if(!DB){ $('onlineArea').hidden=true; $('onlineOff').hidden=false; }
+$('word').maxLength=CONFIG.ONLINE_WORD_MAX;
+
+$('rules').innerHTML=[
+  `盤もマスも六角形です(一辺${N}マス、全${CELLS.length}マス)。最初は中央を空けて、まわりの6マスに黒白を3個ずつ交互に置きます。`,
+  '黒が先手。相手の石を自分の石ではさむと、はさんだ石が自分の色になります。',
+  'はさめる方向は、となりのマスがある6方向です。1マス以上はさめる場所にしか置けません。',
+  '置ける場所がないときは自動でパスになります。2人とも置けなくなったら終わりで、石の多いほうの勝ちです。',
+  `棋譜の「${ROWNAME[N-1]}3」は、盤の左にある「${ROWNAME[N-1]}」の段の、左から3番目のマスです。`,
+  'オンライン対戦では「待った」は使えません。',
+].map(t=>`<li>${t}</li>`).join('');
+
+render();
+openMode();
+}
+</script>
+</body>
+</html>
