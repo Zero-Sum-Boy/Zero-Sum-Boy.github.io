@@ -165,10 +165,13 @@ const COLOR = ['黒','白'], MARK = ['●','○'];
    ========================================================= */
 const clone = o => JSON.parse(JSON.stringify(o));
 
-// 最初の配置:中央は空けて、まわりの6マスに黒白を交互に置く
+// 最初の配置:まわりの6マスに黒白を交互に置き、中央に白を置く(白4・黒3で黒が先手)
+// 中央を空けると、中央から2マス飛びのマスには絶対に置けなくなる(はさむ先のマスも同じ仲間で、ずっと空きのため)。
+// 中央にも石を置いて、盤のどのマスにも置ける可能性があるようにする。
 function initialState(){
   const b = Array(CELLS.length).fill(null);
   DIRS.forEach(([dq,dr],k) => { b[at(dq,dr)] = k%2; });
+  b[at(0,0)] = 1;
   return {board:b, turn:0, last:null, flipped:[], passed:null, over:false, winner:null, log:[]};
 }
 
@@ -526,7 +529,7 @@ if(!DB){ $('onlineArea').hidden=true; $('onlineOff').hidden=false; }
 $('word').maxLength=CONFIG.ONLINE_WORD_MAX;
 
 $('rules').innerHTML=[
-  `盤もマスも六角形です(一辺${N}マス、全${CELLS.length}マス)。最初は中央を空けて、まわりの6マスに黒白を3個ずつ交互に置きます。`,
+  `盤もマスも六角形です(一辺${N}マス、全${CELLS.length}マス)。最初は中央に白、まわりの6マスに黒白を交互に置きます(白4・黒3)。`,
   '黒が先手。相手の石を自分の石ではさむと、はさんだ石が自分の色になります。',
   'はさめる方向は、となりのマスがある6方向です。1マス以上はさめる場所にしか置けません。',
   '置ける場所がないときは自動でパスになります。2人とも置けなくなったら終わりで、石の多いほうの勝ちです。',
