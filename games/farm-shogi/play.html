@@ -31,7 +31,7 @@ main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,320px);gap:20px
 .hp b{position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:var(--bg);font-size:12px;border-radius:9px;padding:0 6px;line-height:18px}
 .hp.on .pc{outline:3px solid #2858c8;outline-offset:1px}
 .boardwrap{background:var(--board);padding:clamp(6px,2vw,14px);border-radius:6px;margin:8px 0;box-shadow:0 10px 24px rgba(60,35,5,.25),inset 0 0 0 1px rgba(0,0,0,.2)}
-.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:2px solid var(--line);aspect-ratio:9/9.8}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));border:2px solid var(--line);aspect-ratio:9/9.8} /* 行も等分して、駒のない段が縮まないようにする */
 .cell{position:relative;border:1px solid var(--line);margin:-0.5px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:2px}
 .cell.last{background:var(--last)}
 .cell.sel{background:var(--sel)}
