@@ -110,7 +110,6 @@ button.b.wide{width:100%}
       <div class="pts"><div id="pt0">先手 ▲<strong>0</strong>pt</div><div id="pt1">後手 △<strong>0</strong>pt</div></div>
       <div class="btns">
         <button class="b main" id="upBtn">駒を強化する</button>
-        <button class="b" id="undoBtn">待った</button>
         <button class="b" id="resetBtn">最初から</button>
         <button class="b" id="resignBtn" hidden>投了する</button>
       </div>
@@ -362,7 +361,7 @@ function isLegalMove(s,m){
 /* =========================================================
    ④ 画面と操作
    ========================================================= */
-let state=initialState(), history=[], sel=null, upMode=false, pending=null;
+let state=initialState(), sel=null, upMode=false, pending=null;
 let online=null; // オンライン対戦中だけ中身が入る(下の「オンライン対戦」を参照)
 const $=id=>document.getElementById(id);
 const sq=(x,y)=>`${9-x}${RANK[y]}`;
@@ -429,8 +428,7 @@ function render(){
   $('upBtn').disabled=!upOk&&!upMode;
   $('upBtn').classList.toggle('on',upMode);
   $('upBtn').textContent=upMode?'強化をやめる':`駒を強化する(${CONFIG.UPGRADE_COST}pt)`;
-  $('undoBtn').hidden=!!online; $('resetBtn').hidden=!!online;
-  $('undoBtn').disabled=!history.length;
+  $('resetBtn').hidden=!!online;
   $('resignBtn').hidden=!online||waiting||state.winner!==null;
   $('modeBtn').textContent=online?'退出する':'遊び方を変える';
   $('onlineInfo').hidden=!online;
@@ -451,7 +449,6 @@ function render(){
 // 自分の手を指す。オンラインのときは相手にも送る
 function play(m){
   if(online) return sendMove(m);
-  history.push(state);
   state=advance(state,m,moveText(state,m));
   sel=null; upMode=false;
   render();
@@ -518,8 +515,7 @@ $('promoYes').onclick=()=>{ $('promoModal').classList.remove('open'); pending.pr
 $('promoNo').onclick=()=>{ $('promoModal').classList.remove('open'); play(pending); };
 $('upBtn').onclick=()=>{ if(!canAct()&&!upMode) return; upMode=!upMode; sel=null; render(); };
 $('upCancel').onclick=()=>$('upModal').classList.remove('open');
-$('undoBtn').onclick=()=>{ if(online||!history.length) return; state=history.pop(); sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
-const reset=()=>{ state=initialState(); history=[]; sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
+const reset=()=>{ state=initialState(); sel=null; upMode=false; $('endModal').classList.remove('open'); render(); };
 $('resetBtn').onclick=reset;
 $('endReset').onclick=()=>online?requestRematch():reset();
 $('endClose').onclick=()=>$('endModal').classList.remove('open');
@@ -617,7 +613,7 @@ async function findSeat(word){
 
 function startOnline(word,key,seat){
   online={word,key,seat,room:null,game:null,myColor:0,n:0,count:0,busy:false,sent:-1,net:'',endShown:0,starting:0};
-  state=initialState(); history=[]; sel=null; upMode=false;
+  state=initialState(); sel=null; upMode=false;
   const es=new EventSource(`${DB}/rooms/${key}.json`);
   online.es=es;
   const onData=e=>{
@@ -720,7 +716,7 @@ function leaveOnline(closeRoom=true){
     o.es.close();
     if(closeRoom&&!o.game&&o.seat==='a') api('DELETE',`rooms/${o.key}`).catch(()=>{}); // 誰も来ないうちに退出したら部屋を閉じる
   }
-  state=initialState(); history=[]; sel=null; upMode=false;
+  state=initialState(); sel=null; upMode=false;
   ['endModal','promoModal','upModal'].forEach(id=>$(id).classList.remove('open'));
   render();
 }
@@ -734,7 +730,7 @@ $('rules').innerHTML=[
   `${CONFIG.UPGRADE_COST}pt使って、自分の駒に「1マス動ける方向」を1つ足せます。強化すると、その手番は終わりです。`,
   `1つの駒に足せるのは${CONFIG.MAX_UPGRADES_PER_PIECE}方向まで。王は強化できません。王手されている間も強化できません。`,
   '強化した方向は駒の緑の点で表示されます。取られた駒は強化も成りも消えて、相手の持ち駒になります。',
-  'オンライン対戦では「待った」は使えません。',
+  '「待った」はありません。一手一手よく考えて指しましょう。',
 ].map(t=>`<li>${t}</li>`).join('');
 
 render();

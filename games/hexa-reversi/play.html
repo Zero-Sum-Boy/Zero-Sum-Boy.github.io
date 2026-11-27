@@ -93,7 +93,6 @@ button.b.wide{width:100%}
       <div class="status" id="status"></div>
       <div class="pts"><div class="k" id="pt0"><i></i>黒<strong>0</strong></div><div class="s" id="pt1"><i></i>白<strong>0</strong></div></div>
       <div class="btns">
-        <button class="b" id="undoBtn">待った</button>
         <button class="b" id="resetBtn">最初から</button>
         <button class="b" id="resignBtn" hidden>投了する</button>
       </div>
@@ -223,7 +222,7 @@ function isLegalMove(s,i){
 /* =========================================================
    ④ 画面と操作
    ========================================================= */
-let state=initialState(), history=[], animated=-1;
+let state=initialState(), animated=-1;
 let online=null; // オンライン対戦中だけ中身が入る(下の「オンライン対戦」を参照)
 const $=id=>document.getElementById(id);
 
@@ -277,8 +276,7 @@ function render(){
   $('status').textContent=waiting?'相手を待っています…'
     :state.over?(state.winner==='draw'?'引き分け':`${COLOR[state.winner]}の勝ち${state.resigned?'(投了)':''}`)
     :`${MARK[state.turn]}${COLOR[state.turn]}の番${you}`;
-  $('undoBtn').hidden=!!online; $('resetBtn').hidden=!!online;
-  $('undoBtn').disabled=!history.length;
+  $('resetBtn').hidden=!!online;
   $('resignBtn').hidden=!online||waiting||state.over;
   $('modeBtn').textContent=online?'退出する':'遊び方を変える';
   $('onlineInfo').hidden=!online;
@@ -298,7 +296,6 @@ function render(){
 // 自分の手を置く。オンラインのときは相手にも送る
 function play(i){
   if(online) return sendMove(i);
-  history.push(state);
   state=advance(state,i);
   render();
   if(state.over) showEnd();
@@ -323,8 +320,7 @@ const tryCell=e=>{
 };
 $('board').addEventListener('click',tryCell);
 $('board').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tryCell(e); } });
-$('undoBtn').onclick=()=>{ if(online||!history.length) return; state=history.pop(); $('endModal').classList.remove('open'); render(); };
-const reset=()=>{ state=initialState(); history=[]; $('endModal').classList.remove('open'); render(); };
+const reset=()=>{ state=initialState();$('endModal').classList.remove('open'); render(); };
 $('resetBtn').onclick=reset;
 $('endReset').onclick=()=>online?requestRematch():reset();
 $('endClose').onclick=()=>$('endModal').classList.remove('open');
@@ -424,7 +420,7 @@ async function findSeat(word){
 
 function startOnline(word,key,seat){
   online={word,key,seat,room:null,game:null,myColor:0,n:0,count:0,busy:false,sent:-1,net:'',endShown:0,starting:0};
-  state=initialState(); history=[];
+  state=initialState();
   const es=new EventSource(`${DB}/${ROOMS}/${key}.json`);
   online.es=es;
   const onData=e=>{
@@ -520,7 +516,7 @@ function leaveOnline(closeRoom=true){
     o.es.close();
     if(closeRoom&&!o.game&&o.seat==='a') api('DELETE',`${ROOMS}/${o.key}`).catch(()=>{}); // 誰も来ないうちに退出したら部屋を閉じる
   }
-  state=initialState(); history=[];
+  state=initialState();
   $('endModal').classList.remove('open');
   render();
 }
@@ -534,7 +530,7 @@ $('rules').innerHTML=[
   'はさめる方向は、となりのマスがある6方向です。1マス以上はさめる場所にしか置けません。',
   '置ける場所がないときは自動でパスになります。2人とも置けなくなったら終わりで、石の多いほうの勝ちです。',
   `棋譜の「${ROWNAME[N-1]}3」は、盤の左にある「${ROWNAME[N-1]}」の段の、左から3番目のマスです。`,
-  'オンライン対戦では「待った」は使えません。',
+  '「待った」はありません。一手一手よく考えて置きましょう。',
 ].map(t=>`<li>${t}</li>`).join('');
 
 render();
