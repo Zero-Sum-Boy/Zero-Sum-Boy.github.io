@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六角つなぎ | ゼロサム工房</title>
+<meta name="description" content="自分の色の2辺を、先に石でつないだら勝ち。六角形のマスで遊ぶ陣取りゲーム。1台での二人対戦と、合言葉でつながるオンライン対戦をブラウザですぐ遊べます。">
+<style>
+/* ほかのゲームの紹介ページとそろえたデザイン */
+:root{color-scheme:light;--ink:#1f2430;--sub:#5c6475;--line:#e3e7ef;--navy:#22336b;--blue:#2f55d4;--yellow:#ffd23f;--red:#e5484d;--bg:#f3f5f9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:24px 16px;color:var(--ink);font:15px/1.8 "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  background:var(--bg) radial-gradient(#d6dcea 1px,transparent 1px) 0 0/18px 18px}
+a{color:var(--blue);text-underline-offset:3px}
+a:hover{color:var(--navy)}
+a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px;border-radius:4px}
+.page{max-width:760px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(30,45,90,.08);overflow:hidden}
+.title{background:var(--navy);color:#fff;text-align:center;padding:30px 16px 24px}
+.title h1{margin:0;font-size:30px;font-weight:800;letter-spacing:.12em}
+.title p{margin:6px 0 0;font-size:13px;color:#c8d2f0;letter-spacing:.05em}
+.menu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+.menu a{padding:5px 16px;border-radius:99px;background:#eef1f8;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.menu a:hover{background:var(--navy);color:#fff}
+.in{padding:8px 28px 28px}
+h2{font-size:18px;margin:30px 0 12px;padding-left:12px;border-left:5px solid var(--yellow);line-height:1.4}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.intro p{margin:0 0 10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;padding:0 9px;border-radius:99px;background:#eef1f8;color:var(--sub)}
+.fig{margin:30px 0 0}
+.fig svg{display:block;width:100%;height:auto;border-radius:12px}
+.fig figcaption{font-size:12px;color:var(--sub);margin-top:6px}
+.playbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:24px auto 0;max-width:340px;min-height:54px;border-radius:99px;background:var(--yellow);color:var(--ink);font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #e0b000;transition:transform .1s,box-shadow .1s}
+.playbtn:hover{color:var(--ink);background:#ffc400}
+.playbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0b000}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:1.7}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.steps li::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.steps b{display:block}
+.steps span{color:var(--sub);font-size:14px}
+.hist{margin:0;padding:0;list-style:none}
+.hist li{display:flex;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.hist time{color:var(--navy);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.notes{font-size:12px;color:var(--sub);margin-top:14px}
+footer{text-align:center;font-size:12px;color:var(--sub);padding:18px;background:#f7f8fb;border-top:1px solid var(--line)}
+footer a{color:var(--sub);margin:0 4px}
+@media(prefers-reduced-motion:reduce){.playbtn{transition:none}}
+@media(max-width:600px){body{padding:10px}.in{padding:4px 16px 22px}.intro{grid-template-columns:minmax(0,1fr)}.fig{margin-top:6px}.title h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="title">
+  <h1>六角つなぎ</h1>
+  <p>先に、つないだほうが勝ち。</p>
+</header>
+<nav class="menu"><a href="../../index.html">工房トップ</a><a href="play.html">遊ぶ</a><a href="#how">遊び方</a><a href="#news">更新履歴</a></nav>
+
+<div class="in">
+  <div class="intro">
+    <div>
+      <h2>どんなゲーム？</h2>
+      <p>ひし形の盤に、赤と青が交互に石を置いていきます。赤は上と下、青は左と右。自分の色の2辺を、先に石のつながりで結んだほうの勝ちです。</p>
+      <p>ルールはこれだけですが、相手の道をふさぎながら自分の道を作る読み合いが続きます。引き分けは絶対に起きません。昔からある「ヘックス」というゲームを、ブラウザで遊べるようにしました。</p>
+      <div class="tags"><span>登録不要</span><span>無料</span><span>スマホOK</span><span>オンライン対戦</span></div>
+    </div>
+    <figure class="fig">
+      <svg viewBox="-27.7 -28.0 263.3 176.0" role="img" aria-label="5×5の小さな盤の例。赤の石が上の辺から下の辺までつながり、黄色いふちで示されている">
+        <rect x="-27.7" y="-28.0" width="263.3" height="176.0" fill="#fffdf6"/>
+        <polygon points="17.3,10.0 0.0,20.0 -17.3,10.0 -17.3,-10.0 -0.0,-20.0 17.3,-10.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="52.0,10.0 34.6,20.0 17.3,10.0 17.3,-10.0 34.6,-20.0 52.0,-10.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="86.6,10.0 69.3,20.0 52.0,10.0 52.0,-10.0 69.3,-20.0 86.6,-10.0" fill="#fff3b0" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="69.3" cy="0.0" r="13.6" fill="#e5484d" stroke="#ffd23f" stroke-width="4"/>
+        <polygon points="121.2,10.0 103.9,20.0 86.6,10.0 86.6,-10.0 103.9,-20.0 121.2,-10.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="155.9,10.0 138.6,20.0 121.2,10.0 121.2,-10.0 138.6,-20.0 155.9,-10.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="34.6,40.0 17.3,50.0 -0.0,40.0 0.0,20.0 17.3,10.0 34.6,20.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="69.3,40.0 52.0,50.0 34.6,40.0 34.6,20.0 52.0,10.0 69.3,20.0" fill="#fff3b0" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="52.0" cy="30.0" r="13.6" fill="#e5484d" stroke="#ffd23f" stroke-width="4"/>
+        <polygon points="103.9,40.0 86.6,50.0 69.3,40.0 69.3,20.0 86.6,10.0 103.9,20.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="86.6" cy="30.0" r="13.6" fill="#2f55d4" stroke="#1d3a9e" stroke-width="1"/>
+        <polygon points="138.6,40.0 121.2,50.0 103.9,40.0 103.9,20.0 121.2,10.0 138.6,20.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="121.2" cy="30.0" r="13.6" fill="#2f55d4" stroke="#1d3a9e" stroke-width="1"/>
+        <polygon points="173.2,40.0 155.9,50.0 138.6,40.0 138.6,20.0 155.9,10.0 173.2,20.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="52.0,70.0 34.6,80.0 17.3,70.0 17.3,50.0 34.6,40.0 52.0,50.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="34.6" cy="60.0" r="13.6" fill="#2f55d4" stroke="#1d3a9e" stroke-width="1"/>
+        <polygon points="86.6,70.0 69.3,80.0 52.0,70.0 52.0,50.0 69.3,40.0 86.6,50.0" fill="#fff3b0" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="69.3" cy="60.0" r="13.6" fill="#e5484d" stroke="#ffd23f" stroke-width="4"/>
+        <polygon points="121.2,70.0 103.9,80.0 86.6,70.0 86.6,50.0 103.9,40.0 121.2,50.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="103.9" cy="60.0" r="13.6" fill="#2f55d4" stroke="#1d3a9e" stroke-width="1"/>
+        <polygon points="155.9,70.0 138.6,80.0 121.2,70.0 121.2,50.0 138.6,40.0 155.9,50.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="190.5,70.0 173.2,80.0 155.9,70.0 155.9,50.0 173.2,40.0 190.5,50.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="69.3,100.0 52.0,110.0 34.6,100.0 34.6,80.0 52.0,70.0 69.3,80.0" fill="#fff3b0" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="52.0" cy="90.0" r="13.6" fill="#e5484d" stroke="#ffd23f" stroke-width="4"/>
+        <polygon points="103.9,100.0 86.6,110.0 69.3,100.0 69.3,80.0 86.6,70.0 103.9,80.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="86.6" cy="90.0" r="13.6" fill="#2f55d4" stroke="#1d3a9e" stroke-width="1"/>
+        <polygon points="138.6,100.0 121.2,110.0 103.9,100.0 103.9,80.0 121.2,70.0 138.6,80.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="173.2,100.0 155.9,110.0 138.6,100.0 138.6,80.0 155.9,70.0 173.2,80.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="207.8,100.0 190.5,110.0 173.2,100.0 173.2,80.0 190.5,70.0 207.8,80.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="86.6,130.0 69.3,140.0 52.0,130.0 52.0,110.0 69.3,100.0 86.6,110.0" fill="#fff3b0" stroke="#b9a77f" stroke-width="1.2"/>
+        <circle cx="69.3" cy="120.0" r="13.6" fill="#e5484d" stroke="#ffd23f" stroke-width="4"/>
+        <polygon points="121.2,130.0 103.9,140.0 86.6,130.0 86.6,110.0 103.9,100.0 121.2,110.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="155.9,130.0 138.6,140.0 121.2,130.0 121.2,110.0 138.6,100.0 155.9,110.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="190.5,130.0 173.2,140.0 155.9,130.0 155.9,110.0 173.2,100.0 190.5,110.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polygon points="225.2,130.0 207.8,140.0 190.5,130.0 190.5,110.0 207.8,100.0 225.2,110.0" fill="#f1e8d2" stroke="#b9a77f" stroke-width="1.2"/>
+        <polyline points="-17.3,-10.0 -0.0,-20.0 17.3,-10.0 17.3,-10.0 34.6,-20.0 52.0,-10.0 52.0,-10.0 69.3,-20.0 86.6,-10.0 86.6,-10.0 103.9,-20.0 121.2,-10.0 121.2,-10.0 138.6,-20.0 155.9,-10.0" fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="52.0,130.0 69.3,140.0 86.6,130.0 86.6,130.0 103.9,140.0 121.2,130.0 121.2,130.0 138.6,140.0 155.9,130.0 155.9,130.0 173.2,140.0 190.5,130.0 190.5,130.0 207.8,140.0 225.2,130.0" fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="-17.3,-10.0 -17.3,10.0 0.0,20.0 0.0,20.0 -0.0,40.0 17.3,50.0 17.3,50.0 17.3,70.0 34.6,80.0 34.6,80.0 34.6,100.0 52.0,110.0 52.0,110.0 52.0,130.0 69.3,140.0" fill="none" stroke="#2f55d4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="138.6,-20.0 155.9,-10.0 155.9,10.0 155.9,10.0 173.2,20.0 173.2,40.0 173.2,40.0 190.5,50.0 190.5,70.0 190.5,70.0 207.8,80.0 207.8,100.0 207.8,100.0 225.2,110.0 225.2,130.0" fill="none" stroke="#2f55d4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <figcaption>小さな盤での例。赤い石が上の辺から下の辺までつながったので赤の勝ち(黄色いふちが道すじ)。実際の盤は9×9マス。</figcaption>
+    </figure>
+  </div>
+
+  <a class="playbtn" href="play.html">ブラウザで遊ぶ <span class="badge">NEW</span></a>
+
+  <h2 id="how">遊び方</h2>
+  <ol class="steps">
+    <li><div><b>交互に置く</b><span>赤が先手。空いているマスに1つずつ石を置きます。置いた石は動かず、取られもしません。</span></div></li>
+    <li><div><b>2辺をつなぐ</b><span>赤は上と下、青は左と右の辺を、となり合う石のつながりで結べば勝ちです。</span></div></li>
+    <li><div><b>スワップ</b><span>青は最初の番だけ、赤の1手目を自分の石にできます。だから赤は、強すぎる1手目を打てません。</span></div></li>
+  </ol>
+
+  <h2 id="news">更新履歴</h2>
+  <ul class="hist">
+    <li><time datetime="2026-11-29">2026.11.29</time><span>v0.1 公開。1台での二人対戦、オンライン対戦、スワップ、棋譜表示。</span></li>
+  </ul>
+  <p class="notes">遊んだ感想を募集しています(感想フォームは準備中です)。</p>
+</div>
+
+<footer>
+  <a href="../../index.html">工房トップへ戻る</a>·<a href="play.html">遊ぶ</a><br>
+  © ゼロサム工房
+</footer>
+</div>
+</body>
+</html>
