@@ -33,7 +33,6 @@ h2{font-size:18px;margin:30px 0 12px;padding-left:12px;border-left:5px solid var
 .playbtn{display:flex;align-items:center;justify-content:center;gap:10px;margin:24px auto 0;max-width:340px;min-height:54px;border-radius:99px;background:var(--yellow);color:var(--ink);font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #e0b000;transition:transform .1s,box-shadow .1s}
 .playbtn:hover{color:var(--ink);background:#ffc400}
 .playbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #e0b000}
-.badge{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:1.7}
 .steps{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
 .steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .steps li::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
@@ -86,7 +85,7 @@ footer a{color:var(--sub);margin:0 4px}
     </figure>
   </div>
 
-  <a class="playbtn" href="play.html">ブラウザで遊ぶ <span class="badge">NEW</span></a>
+  <a class="playbtn" href="play.html">ブラウザで遊ぶ</a>
 
   <h2 id="how">遊び方</h2>
   <ol class="steps">
